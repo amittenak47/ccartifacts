@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
 <title>Cipher Latent Space</title>
 <meta name="claude:search" content="A graduate-level interactive explainer of the hidden internal state of AES-128, ChaCha20, Ascon, Keccak-f[1600] and RC4, mapped round by round the way people draw an AI model's latent space. Step through every round operation with a one-bit twin, read S-box difference and linear tables, measure avalanche and train a linear distinguisher in the browser. Adds a round-by-round AES trace of your own string, the S-box and its inverse with full decryption, wide-trail formulas, how machine learning tests diffusion, and diffusion models compared with LWE encryption. Blue security-envelope look.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Spline+Sans+Mono:wght@400;500&display=swap">
@@ -13,7 +14,7 @@
 --field:light-dark(#1b3cb4,#14236e);--deep:light-dark(#102675,#0a1240);--blue:light-dark(#1f49d6,#5b82f5);--red:light-dark(#d4371c,#e8583a);--teal:light-dark(#0b8f7a,#1fa389);--c4:light-dark(#3d4260,#c3c8e6);
 --tint:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' fill='none' stroke='%23000' stroke-width='1.3'%3E%3Cpath d='M0 0Q7 14 14 7T28 0M0 14Q7 0 14 7T28 14M0 7Q7 0 14 0T28 7M0 7Q7 14 14 14T28 7'/%3E%3C/svg%3E");--mono:'Spline Sans Mono',ui-monospace,Menlo,monospace;--serif:'Noto Serif',Newsreader,'Iowan Old Style',Georgia,serif;--sans:Archivo,'Helvetica Neue',Arial,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.62 var(--serif);overflow-x:clip;font-optical-sizing:auto}
 button,input,select,textarea,label,table,legend,figcaption,nav,.note,.cap,.axis,.where,.stat,.mets,.pick,.seg,.kinds,.lg,.keys,.ends,.ctl,.pb,.sig,.ramp,.ab,.trl,.ex,.tctl,.sx,.chain,.chart,.sbars,.bits2,.sg,.fx .m,.modes figcaption,.dm figcaption,.sbox figcaption,.ops .m,#opf,#rcout,#uout,#bread,#cell,.toc{font-family:var(--sans)}
 .band{padding-block:clamp(36px,5vw,72px);padding-inline:max(16px,calc((100% - 1240px)/2),4vw);position:relative}
@@ -65,11 +66,11 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 @media(max-width:480px){.pick{grid-template-columns:1fr}}
 </style>
 <header class="band field hero" id="top">
-  <p class="byline"><a class="crumb" href="../index.html#cipher-latent-space" style="color:#fff">&larr; All artifacts</a> · An interactive essay in four parts · about 30 minutes · every figure runs live in your browser</p>
+  <p class="byline"><a class="crumb" href="../index.html#cipher-latent-space">&larr; All artifacts</a> · An interactive essay in four parts · about 30 minutes · every figure runs live in your browser</p>
   <div class="say" id="map-sec">
     <h1>Four ciphers erase their latent structure within three rounds</h1>
     <p>An embedding model puts similar inputs close together. A cipher's state is engineered to do the opposite. Here 96 structured 16-byte inputs, three kinds of message, are loaded into each primitive's state and mapped after every round with classical MDS on Hamming distance, the same projection behind most latent-space pictures.</p>
-    <p>Nearest-neighbour agreement falls to chance after two rounds of AES and three of ChaCha20, Ascon and Keccak. Every later round is margin against attacks no picture can show.</p>
+    <p>Nearest-neighbour agreement falls to chance after two rounds of AES and three of ChaCha20, Ascon and Keccak. Every later round is margin against attacks no picture can show. With AES, keep dragging past the ciphertext to decrypt, with the right key or one a single bit off.</p>
     <fieldset style="border:0;margin:18px 0 0;padding:0"><legend class="note" style="padding:0">Primitive</legend>
     <div class="seg" id="ciph"><label><input type="radio" name="c" value="aes" checked>AES-128</label><label><input type="radio" name="c" value="chacha">ChaCha20</label><label><input type="radio" name="c" value="ascon">Ascon</label><label><input type="radio" name="c" value="keccak">Keccak</label></div></fieldset>
   </div>
@@ -81,8 +82,9 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
   <div class="track">
     <div class="cap"><div><output id="share"></output><span>nearest neighbour is the same kind</span></div><div><output id="dist"></output><span>mean distance, share of state bits</span></div><div><output id="ev"></output><span>variance the map can show</span></div></div>
     <div class="scrub" id="scrub"><div class="bars" id="bars"></div><div id="dot"></div><input type="range" id="step" min="0" max="10" value="0" aria-label="Round"></div>
-    <div class="ends"><span>Input</span><span id="endlbl">After round 10</span></div>
-    <div class="ctl"><button class="btn main" id="play">Play</button><button class="btn" id="newkey" style="color:#fff">New random key</button><span class="note">Dashed line: 33%, chance for three equal groups. The state readout shows its first 32 bytes.</span></div>
+    <div class="ends"><span>Input</span><span id="endmid">Ciphertext</span><span id="endlbl">Decrypted</span></div>
+    <div class="ctl"><button class="btn main" id="play">Play</button><fieldset id="decf" style="border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center"><legend style="float:left;padding:0">Decrypt with</legend><div class="seg" id="dkey"><label><input type="radio" name="dk" value="good" checked>the right key</label><label><input type="radio" name="dk" value="bad">one bit wrong</label></div></fieldset><button class="btn" id="newkey" style="color:#fff">New random key</button><span class="note">Dashed line: 33%, chance for three equal groups. The state readout shows its first 32 bytes.</span></div>
+    <p class="note" id="decnote" hidden style="margin-top:10px">Only AES runs backwards here. ChaCha20 and Ascon decrypt by regenerating the same keystream and XORing it off, and SHA-3 is a hash with nothing to decrypt.</p>
   </div>
   <div class="now" aria-live="polite"><strong id="sname"></strong><p id="stext"></p></div>
 </header>
@@ -458,6 +460,20 @@ footer.band{color:var(--ink);padding-block:clamp(36px,5vw,64px)!important}.foot{
 .foot>div>p{font-size:16.5px}.refs{margin:12px 0 0;padding-left:1.6em;display:grid;gap:7px;font:14.5px/1.45 var(--sans);color:var(--soft)}.refs li::marker{color:var(--soft)}.refs a{color:var(--ink);text-underline-offset:3px}
 @media(max-width:900px){.foot{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style>
+/* OLED theme: true black in every mode, slightly lifted panels for figures, cool white ink. */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#000;--ink:#EDEFF2;--soft:#A6AFBD;--line:#24282E;--wash:#0E1013;--field:#000;--deep:#000;--blue:#5b82f5;--red:#e8583a;--teal:#1fa389;--c4:#c3c8e6}
+.field{color:var(--ink)}.hero::before,.edge::before{display:none}.field :focus-visible{outline-color:var(--red)}
+.byline,.field .note{color:var(--soft)}.crumb{color:var(--ink)!important}
+.win{background:var(--wash);box-shadow:0 0 0 1px var(--line)}.pick{background:var(--wash)}#map path{stroke:var(--wash)}
+.bars i{background:color-mix(in srgb,var(--ink) 22%,transparent)}.bars i.on{background:var(--ink)}.bars::after{border-top-color:var(--ink);opacity:.45}
+#dot::after{box-shadow:0 0 0 2px var(--field)}.scrub:focus-within{outline-color:var(--red)}
+.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}#newkey{color:var(--ink)!important}
+.field .seg label:has(:checked){background:var(--ink);color:var(--bg)}
+#compare th,#compare td,#compare tr{border-color:var(--line)!important}
+.modes canvas,.dm canvas{background:var(--wash)}
+.sv,#lmap,.fx div,.mets div{box-shadow:0 0 0 1px var(--line)}
+</style>
 <footer class="band" id="refs"><div class="foot"><div><h3>Method</h3><p style="margin-top:10px">All five ciphers run in your browser and were checked against OpenSSL (AES-128, ChaCha20, AES-GCM, ChaCha20-Poly1305), Python's SHA3-256 and the Ascon reference permutation. Maps use classical MDS on Hamming distance over the full state, stretched to fit. Messages enter ChaCha20 in the counter and nonce words, Ascon as the Ascon-AEAD128 nonce, and Keccak as one SHA3-256 block. Avalanche uses 64 random contexts per input bit; distinguishers use 3,000 examples per class; ChaCha20 and Keccak sample 256 output bits. ChaCha20's map shows the internal permutation before the feed-forward. Sample messages and corpus sentences are invented. The S-box section rebuilds every entry from GF(2⁸) inversion and the affine map, and the decryption table runs the real inverse steps. The LWE demo is a toy of dimension 16. The code is for learning, not for protecting data.</p></div>
 <div><h3>References</h3><ol class="refs"><li>C. E. Shannon, &quot;Communication Theory of Secrecy Systems,&quot; Bell System Technical Journal, 1949.</li><li>A. C. Yao, &quot;Theory and Applications of Trapdoor Functions,&quot; FOCS 1982.</li><li>NIST, FIPS 197, Advanced Encryption Standard (AES). <a href="https://csrc.nist.gov/pubs/fips/197/final">Link</a></li><li>Y. Nir and A. Langley, RFC 8439, ChaCha20 and Poly1305 for IETF Protocols, 2018. <a href="https://www.rfc-editor.org/rfc/rfc8439">Link</a></li><li>NIST, SP 800-232, Ascon-Based Lightweight Cryptography Standards, 2025. <a href="https://csrc.nist.gov/pubs/sp/800/232/final">Link</a></li><li>NIST, FIPS 202, SHA-3 Standard, 2015. <a href="https://csrc.nist.gov/pubs/fips/202/final">Link</a></li><li>NIST, SP 800-38D, Galois/Counter Mode (GCM). <a href="https://csrc.nist.gov/pubs/sp/800/38/d/final">Link</a></li><li>NIST, FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard, 2024. <a href="https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.203.pdf">Link</a></li><li>O. Regev, &quot;On Lattices, Learning with Errors, Random Linear Codes, and Cryptography,&quot; STOC 2005.</li><li>A. Popov, RFC 7465, Prohibiting RC4 Cipher Suites, 2015. <a href="https://www.rfc-editor.org/rfc/rfc7465">Link</a></li><li>I. Mantin and A. Shamir, &quot;A Practical Attack on Broadcast RC4,&quot; FSE 2001. <a href="https://link.springer.com/chapter/10.1007/3-540-45473-X_13">Link</a></li><li>H. Lipmaa and S. Moriai, &quot;Efficient Algorithms for Computing Differential Properties of Addition,&quot; FSE 2001.</li><li>P. Derbez, P.-A. Fouque and J. Jean, improved key recovery on 7-round AES, IACR ePrint 2012/477. <a href="https://eprint.iacr.org/2012/477">Link</a></li><li>M. Nasr and N. Carlini, &quot;Cryptanalysis of 7-Round AES via the Algebraic Structure of its S-box,&quot; Anthropic. <a href="https://www-cdn.anthropic.com/c88771e1bf5ee8885349eed05e5484c0e5f7e02b/aes_mobius_bridge.pdf">Link</a></li><li>Key recovery on 7- and 7.5-round ChaCha, IACR ePrint 2026/1837. <a href="https://eprint.iacr.org/2026/1837.pdf">Link</a></li><li>Xu et al., 7-round ChaCha key recovery, IACR ToSC 2024(2). <a href="https://doi.org/10.46586/tosc.v2024.i2.166-189">Link</a></li><li>Key recovery on 7-round Ascon initialization, IACR. <a href="https://www.iacr.org/news/item/25912">Link</a></li><li>A. Gohr, &quot;Improving Attacks on Round-Reduced Speck32/64 Using Deep Learning,&quot; CRYPTO 2019. <a href="https://eprint.iacr.org/2019/037">Link</a></li><li>N. Mouha, Q. Wang, D. Gu and B. Preneel, &quot;Differential and Linear Cryptanalysis Using Mixed-Integer Linear Programming,&quot; Inscrypt 2011. <a href="https://lirias.kuleuven.be/retrieve/333686">Link</a></li><li>T. Bricken et al., &quot;Towards Monosemanticity,&quot; Transformer Circuits, 2023. <a href="https://transformer-circuits.pub/2023/monosemantic-features/">Link</a></li><li>R. T. McCoy et al., &quot;Embers of Autoregression,&quot; PNAS, 2024. <a href="https://doi.org/10.1073/pnas.2322420121">Link</a></li><li>J. X. Morris et al., &quot;Text Embeddings Reveal (Almost) As Much As Text,&quot; EMNLP 2023. <a href="https://arxiv.org/abs/2310.06816">Link</a></li><li>J. Sohl-Dickstein et al., &quot;Deep Unsupervised Learning using Nonequilibrium Thermodynamics,&quot; ICML 2015. <a href="https://arxiv.org/abs/1503.03585">Link</a></li><li>J. Ho, A. Jain and P. Abbeel, &quot;Denoising Diffusion Probabilistic Models,&quot; NeurIPS 2020. <a href="https://arxiv.org/abs/2006.11239">Link</a></li><li>J. Song, C. Meng and S. Ermon, &quot;Denoising Diffusion Implicit Models,&quot; ICLR 2021. <a href="https://arxiv.org/abs/2010.02502">Link</a></li></ol></div></div></footer>
 <script id="lib">
@@ -720,6 +736,17 @@ const START = [[[26, 46], [134, 46], [134, 116], [26, 116], [26, 46]], [[26, 46]
 const st = { c: 'aes', step: 0, sel: 40, key: Array.from({ length: 16 }, (_, i) => i), rc: 'aes', rs: 0, b: 'aes', d: 'aes', dr: 2, strokes: START, txt: null };
 let C = makeCiphers(Uint8Array.from(st.key)), maps = {};
 const getMap = id => maps[id] ||= mapCipher(C[id]);
+/* AES only: keep going past the ciphertext and decrypt, with the right key or one a single bit off */
+function mapAES(bad) {
+  const fw = getMap('aes'), k = Uint8Array.from(st.key); if (bad) k[0] ^= 1; const w = expand(k), w0 = expand(Uint8Array.from(st.key));
+  const D = MSG.map(m => { const s = encrypt(bytes(m.t), w0), out = []; AES.ark(s, w, 10); AESI.isr(s); AESI.isb(s); out.push(pack(s));
+    for (let r = 9; r >= 1; r--) { AES.ark(s, w, r); AESI.imc(s); AESI.isr(s); AESI.isb(s); if (r === 1) AES.ark(s, w, 0); out.push(pack(s)); } return out; });
+  const views = fw.slice();
+  for (let j = 0; j < 10; j++) { const S = D.map(d => d[j]), v = mds(S, views[views.length - 1].xy);
+    v.same = Math.round(100 * v.near.filter((q, i) => MSG[i].k === MSG[q].k).length / MSG.length); v.dist = 100 * v.mean / 128; v.S = S; views.push(v); }
+  return views;
+}
+const path = () => st.c === 'aes' ? (maps[st.wrong ? 'aesBad' : 'aesGood'] ||= mapAES(st.wrong)) : getMap(st.c);
 const setRadio = (box, v) => { for (const i of $(box).querySelectorAll('input')) i.checked = i.value === v; };
 const onRadio = (box, f) => $(box).addEventListener('change', e => f(e.target.value));
 const sup = n => String(n).replace(/-/g, '−').replace(/\d|−/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(d)] || '⁻');
@@ -729,13 +756,17 @@ const toBytes = w => { const o = []; for (const v of w) o.push(v & 255, v >>> 8 
 
 /* ================= latent map ================= */
 const W = {
-  aes: r => r === 0 ? ['Input block', 'The 96 plaintexts as loaded. Messages of one kind share byte patterns, so they form three clusters. Each line joins a point to its nearest neighbour in Hamming distance.']
+  aes: (r, bad) => r === 0 ? ['Input block', 'The 96 plaintexts as loaded. Messages of one kind share byte patterns, so they form three clusters. Each line joins a point to its nearest neighbour in Hamming distance.']
     : r === 1 ? ['After round 1', 'One round confines a byte difference to one column, four of sixteen bytes. Most of each state is still shaped by its plaintext and the clusters hold.']
     : r === 2 ? ['After round 2', 'ShiftRows sent those four bytes to four columns and MixColumns filled them. Every output bit now depends on every input bit, and neighbours are chance.']
     : r < 7 ? [`After round ${r}`, 'Progress you cannot see: the wide-trail bound. Any differential or linear trail over four rounds activates at least 25 S-boxes, so none has probability above 2⁻¹⁵⁰.']
     : r === 7 ? ['After round 7', 'The frontier of published attacks on AES-128. The best seven-round key recoveries need around 2⁹⁹ time and 2¹⁰⁵ chosen plaintexts.']
     : r < 10 ? [`After round ${r}`, 'Security margin. Past seven rounds the only known attacks are bicliques, which beat exhaustive search by about two bits even on all ten rounds.']
-    : ['Ciphertext', 'The last round skips MixColumns. It is linear and keyless, so it would add nothing an attacker could not strip off.'],
+    : r === 10 ? ['Ciphertext', 'The last round skips MixColumns. It is linear and keyless, so it would add nothing an attacker could not strip off. Keep dragging to decrypt.']
+    : bad ? (r === 20 ? ['Not the plaintext', 'One wrong key bit out of 128 and nothing comes back. A nearly right key is as useless as a random one.'] : [`Round ${21 - r} undone, wrong key`, 'This key differs from the right one in a single bit. Every inverse step runs, on the wrong values, and the states stay noise.'])
+    : r < 19 ? [`Round ${21 - r} undone`, 'The key runs each step backwards: XOR the round key, inverse MixColumns, shift rows right, inverse S-box. Still noise, because the structure only returns near the end.']
+    : r === 19 ? ['Round 2 undone', 'The groups are back, one round before the end.']
+    : ['Plaintext again', 'Encryption never destroyed the pattern. It spread it over all 128 bits, and only the key gathers it up again.'],
   chacha: r => r === 0 ? ['Input matrix', 'Four constants, eight key words, then counter and nonce. The 96 messages occupy words 12 to 15, standing in for 96 counter and nonce values, so only 128 of 512 bits differ between points.']
     : r === 1 ? ['After round 1, columns', 'Each quarter-round mixed one column, and each column holds one varying word. Differences reach every word, but through four separate ARX chains.']
     : r === 2 ? ['After round 2, diagonals', 'One double round. Mean distance is already half the state, yet many neighbours still share a kind, because carries move information slowly.']
@@ -764,7 +795,7 @@ const SH = ['M-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0', 'M-4.6-4.6h9.2v9.2h-9.2z', 'M
 map.innerHTML = MSG.map(() => '<line/>').join('') + MSG.map(m => `<path class="k${m.k}" d="${SH[m.k]}"/>`).join('') + '<circle id="ring" r="10"/>';
 const lines = [...map.querySelectorAll('line')], dots = [...map.querySelectorAll('path')];
 const px = ([x, y]) => [MW / 2 + x * (MW / 2 - 18), MH / 2 + y * (MH / 2 - 18)];
-const V = () => getMap(st.c)[st.step];
+const V = () => path()[st.step];
 function place() {
   const P = cur.map(px), near = V().near;
   dots.forEach((d, i) => d.setAttribute('transform', `translate(${P[i][0].toFixed(1)} ${P[i][1].toFixed(1)})`));
@@ -773,12 +804,12 @@ function place() {
 }
 function chosen() { const b = toBytes(V().S[st.sel]); $('pm').textContent = MSG[st.sel].t; $('ps').textContent = b.slice(0, 32).map(hex).join(' ') + (b.length > 32 ? ' …' : ''); }
 function show(jump) {
-  const all = getMap(st.c), v = all[st.step], R = all.length - 1, [a, b] = W[st.c](st.step);
+  const all = path(), v = all[st.step], R = all.length - 1, [a, b] = W[st.c](st.step, st.wrong), aes = st.c === 'aes';
   lines.forEach((l, i) => l.setAttribute('class', MSG[i].k === MSG[v.near[i]].k ? 'k' + MSG[i].k : 'x'));
   $('bars').innerHTML = all.map((q, i) => `<i${i === st.step ? ' class="on"' : ''} style="height:${q.same}%"></i>`).join('');
   $('scrub').style.setProperty('--n', R + 1); $('scrub').style.setProperty('--s', st.step); $('step').max = R; $('step').value = st.step;
   $('share').textContent = v.same + '%'; $('dist').textContent = Math.round(v.dist) + '%'; $('ev').textContent = Math.round(100 * v.ev) + '%';
-  $('sname').textContent = a; $('stext').textContent = b; $('endlbl').textContent = `After round ${R}`;
+  $('sname').textContent = a; $('stext').textContent = b; $('endlbl').textContent = aes ? 'Decrypted' : `After round ${R}`; $('endmid').hidden = !aes; $('decf').hidden = !aes; $('decnote').hidden = aes;
   $('step').setAttribute('aria-valuetext', `${a}, ${v.same}% same kind`); $('win').style.setProperty('--shut', v.same > 80 ? 0 : .13);
   chosen(); cancelAnimationFrame(raf);
   const from = cur, t0 = performance.now();
@@ -787,10 +818,11 @@ function show(jump) {
   save();
 }
 const stop = () => { clearTimeout(timer); timer = 0; $('play').textContent = 'Play'; };
-const next = () => { const R = getMap(st.c).length - 1; if (st.step >= R) return stop(); st.step++; show(); timer = setTimeout(next, st.step < 4 || st.step === R ? 1600 : 500); };
-$('play').onclick = () => { if (timer) return stop(); if (st.step >= getMap(st.c).length - 1) { st.step = 0; show(); } $('play').textContent = 'Pause'; timer = setTimeout(next, 450); };
+const next = () => { const R = path().length - 1; if (st.step >= R) return stop(); st.step++; show(); timer = setTimeout(next, st.step < 4 || st.step === R || (st.c === 'aes' && (st.step === 10 || st.step === 19)) ? 1600 : 500); };
+$('play').onclick = () => { if (timer) return stop(); if (st.step >= path().length - 1) { st.step = 0; show(); } $('play').textContent = 'Pause'; timer = setTimeout(next, 450); };
 $('step').oninput = e => { stop(); st.step = +e.target.value; show(); };
-onRadio('ciph', v => { stop(); st.c = v; st.step = Math.min(st.step, C[v].R); show(); });
+onRadio('ciph', v => { stop(); st.c = v; st.step = Math.min(st.step, v === 'aes' ? 20 : C[v].R); show(); });
+onRadio('dkey', v => { st.wrong = v === 'bad'; show(); });
 $('newkey').onclick = () => { st.key = [...crypto.getRandomValues(new Uint8Array(16))]; C = makeCiphers(Uint8Array.from(st.key)); maps = {}; show(); stepBuild(); paint(); };
 const grab = e => { const r = map.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let b = -1, m = 900; cur.map(px).forEach(([a, c], i) => { const d = (a - x) ** 2 + (c - y) ** 2; if (d < m) m = d, b = i; }); if (b >= 0 && b !== st.sel) pickMsg(b); };
 const pickMsg = i => { st.sel = i; place(); chosen(); stepBuild(); save(); };
@@ -1098,7 +1130,7 @@ $('lin').oninput = () => { st.txt = $('lin').value; drawLM(); save(); };
 $('ex').onclick = e => { const b = e.target.closest('button'); if (b && LM) { $('lin').value = LM.fam[b.dataset.f][(Math.random() * 30) | 0]; st.txt = $('lin').value; drawLM(); save(); } };
 
 /* ================= one string through ten rounds ================= */
-Object.assign(st, { tmsg: 'meet Tue 3:45 pm', tpos: 6, tall: false, sx: 0x51, sd: 1, uk: 'good', fr: 4, nz: 0.8 });
+Object.assign(st, { wrong: false, tmsg: 'meet Tue 3:45 pm', tpos: 6, tall: false, sx: 0x51, sd: 1, uk: 'good', fr: 4, nz: 0.8 });
 const bd = (a, b) => a.reduce((n, v, i) => n + popc(v ^ b[i]), 0);
 const subs = n => String(n).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
 const shown = b => String.fromCharCode(...b).replace(/[^\x20-\x7e]/g, '·');
@@ -1195,7 +1227,7 @@ const themer = new MutationObserver(redraw); themer.observe(document.documentEle
 const resizer = new ResizeObserver(() => { drawD(); drawP(); drawLM(); });
 const hot = window.claude?.hot; function save() { hot?.snapshot(() => st); }
 const start = d => { Object.assign(st, d || {}); C = makeCiphers(Uint8Array.from(st.key)); maps = {};
-  setRadio('ciph', st.c); setRadio('rtab', st.rc); setRadio('btab', st.b); setRadio('dtab', st.d); if (st.txt != null) $('lin').value = st.txt;
+  setRadio('ciph', st.c); setRadio('dkey', st.wrong ? 'bad' : 'good'); setRadio('rtab', st.rc); setRadio('btab', st.b); setRadio('dtab', st.d); if (st.txt != null) $('lin').value = st.txt;
   $('tmsg').value = st.tmsg; $('tpos').value = st.tpos; $('tall').checked = st.tall; setRadio('ukey', st.uk); $('fr').value = st.fr; $('nz').value = st.nz;
   traceBuild(); sboxShow(); undoBuild(); formulas();
   sizer.observe(map); MW = map.clientWidth; MH = map.clientHeight; map.setAttribute('viewBox', `0 0 ${MW} ${MH}`); show(true);

@@ -1,6 +1,6 @@
 # ccartifacts
 
-Interactive explainers on hyperbolic geometry, greedy routing, coloring the plane, frequency reuse, antenna interference and spacetime diagrams.
+Interactive explainers on hyperbolic geometry, greedy routing, coloring the plane, frequency reuse, antenna interference, spacetime diagrams and the internal state of ciphers.
 
 Every page is plain HTML with inline JavaScript. There is no build step and nothing to install: open `index.html` in a browser, or browse the site at https://amittenak47.github.io/ccartifacts/.
 
@@ -10,6 +10,7 @@ Every page is plain HTML with inline JavaScript. There is no build step and noth
 
 | Folder | Page | What it shows |
 | --- | --- | --- |
+| `cryptography/` | `cipher-latent-space.html` | The hidden state of AES-128, ChaCha20, Ascon, Keccak and RC4 mapped like a latent space, round by round: operation steppers, an AES trace and decryption of your own string, S-box tables, wide-trail formulas, measured avalanche, a trained distinguisher, what language models can see in ciphertext, and diffusion models compared with LWE |
 | `hyperbolic-routing-lab/` | `index.html` | The full lab: saddle and pseudosphere, Poincaré disk coordinates, Möbius maps and Kleinberg's tiling, a live re-run of Kleinberg's greedy routing experiment, the Poincaré ball, coloring flat and hyperbolic planes, frequency reuse on a hyperbolic tiling, and Shannon capacity versus cluster size |
 | `hyperbolic-geometry/` | `tree-in-poincare-disk.html` | A tree embedded in the Poincaré disk |
 | | `hyperboloid-to-poincare.html` | Projecting the hyperbola t² − x² = 1 to the unit interval, landing at tanh(r/2) |

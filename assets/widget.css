@@ -1,37 +1,20 @@
 /* Shared styles for the small standalone explainers.
    They were first drawn inside a chat, which supplied these tokens and classes;
-   this file recreates them so each page works on its own, in light and dark. */
+   this file recreates them so each page works on its own, on one OLED black ground in every mode. */
 :root{
-  --surface-0:#F5F4EF; --surface-1:#EFEDE6; --surface-2:#FFFFFF;
-  --text-primary:#1F1E1B; --text-secondary:#5F5E5A; --text-muted:#888780;
-  --border:rgba(31,30,27,.12); --border-strong:rgba(31,30,27,.22); --border-stronger:rgba(31,30,27,.40);
-  --bg-accent:#E6F1FB; --text-accent:#185FA5; --border-accent:#85B7EB;
-  --text-success:#3B6D11; --text-danger:#A32D2D;
-  --bg-tint-violet:#E2DFFA; --bg-tint-aqua:#CDEFE6; --bg-tint-orange:#FBE1CF; --bg-tint-magenta:#F7D5E3;
-  --bg-tint-blue:#D3E6F8; --bg-tint-green:#DCEDC6; --bg-tint-yellow:#F7EBC3;
+  --surface-0:#000000; --surface-1:#0C0D0F; --surface-2:#131518;
+  --text-primary:#EDEFF2; --text-secondary:#A6AFBD; --text-muted:#7C8594;
+  --border:rgba(237,239,242,.12); --border-strong:rgba(237,239,242,.22); --border-stronger:rgba(237,239,242,.40);
+  --bg-accent:#0C447C; --text-accent:#B5D4F4; --border-accent:#378ADD;
+  --text-success:#97C459; --text-danger:#F09595;
+  --bg-tint-violet:#3C3489; --bg-tint-aqua:#085041; --bg-tint-orange:#712B13; --bg-tint-magenta:#72243E;
+  --bg-tint-blue:#0C447C; --bg-tint-green:#27500A; --bg-tint-yellow:#633806;
   --t:#888780;
   --radius:8px;
   --font-sans:"Public Sans","Segoe UI",system-ui,-apple-system,sans-serif;
   --font-serif:"Newsreader","Iowan Old Style",Georgia,serif;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --surface-0:#1A1A18; --surface-1:#232320; --surface-2:#2A2A27;
-  --text-primary:#F1EFE8; --text-secondary:#B4B2A9; --text-muted:#888780;
-  --border:rgba(241,239,232,.12); --border-strong:rgba(241,239,232,.22); --border-stronger:rgba(241,239,232,.40);
-  --bg-accent:#0C447C; --text-accent:#B5D4F4; --border-accent:#378ADD;
-  --text-success:#97C459; --text-danger:#F09595;
-  --bg-tint-violet:#3C3489; --bg-tint-aqua:#085041; --bg-tint-orange:#712B13; --bg-tint-magenta:#72243E;
-  --bg-tint-blue:#0C447C; --bg-tint-green:#27500A; --bg-tint-yellow:#633806;
-  --t:#888780; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --surface-0:#1A1A18; --surface-1:#232320; --surface-2:#2A2A27;
-  --text-primary:#F1EFE8; --text-secondary:#B4B2A9; --text-muted:#888780;
-  --border:rgba(241,239,232,.12); --border-strong:rgba(241,239,232,.22); --border-stronger:rgba(241,239,232,.40);
-  --bg-accent:#0C447C; --text-accent:#B5D4F4; --border-accent:#378ADD;
-  --text-success:#97C459; --text-danger:#F09595;
-  --bg-tint-violet:#3C3489; --bg-tint-aqua:#085041; --bg-tint-orange:#712B13; --bg-tint-magenta:#72243E;
-  --bg-tint-blue:#0C447C; --bg-tint-green:#27500A; --bg-tint-yellow:#633806;
-  --t:#888780; color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--surface-0);color:var(--text-primary);font-family:var(--font-sans);font-size:16px;line-height:1.6;padding-inline:16px;padding-block:28px 48px}

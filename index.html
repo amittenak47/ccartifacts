@@ -121,6 +121,20 @@ html.js .results li.on{opacity:1;transform:none}
 <main class="in">
 <section aria-label="All artifacts" id="list">
 
+<article id="cipher-latent-space">
+  <h2><a href="cryptography/cipher-latent-space.html">Cipher Latent Space</a></h2>
+  <p class="where">cryptography/</p>
+  <p>What does a cipher's hidden state look like if you map it the way people map an AI model's latent space? This runs AES-128, ChaCha20, Ascon, Keccak and RC4 live in the browser, steps through every round, measures avalanche, trains a distinguisher, and ends with what language models and diffusion models have to do with encryption.</p>
+  <h3>Key results</h3>
+  <ul class="results">
+    <li>Related messages stop clustering after two rounds of AES and three of ChaCha20, Ascon and Keccak. Full avalanche arrives at rounds 2, 3, 4 and 3 respectively.</li>
+    <li>A logistic-regression probe, the simplest learned distinguisher, sees only one to three rounds deep. Published attacks reach seven rounds of AES, ChaCha and Ascon initialization.</li>
+    <li>The real guarantee is a proof: any four AES rounds activate at least 25 S-boxes, so no single differential trail is likelier than 2⁻¹⁵⁰.</li>
+    <li>A language model can read a ciphertext's envelope (encoding, length, headers, ECB repeats) but not its content. LWE, the basis of ML-KEM, hides data with small noise, the way AES uses its S-box.</li>
+  </ul>
+  <div class="links"><a class="open" href="cryptography/cipher-latent-space.html">Open →</a><a class="top" href="#top">↑ Top</a></div>
+</article>
+
 <article id="abiogenic-oil">
   <h2><a href="petroleum-origins/abiogenic-oil.html">Abiogenic Oil</a></h2>
   <p class="where">petroleum-origins/</p>

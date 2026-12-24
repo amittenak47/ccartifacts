@@ -29,7 +29,7 @@
 <div id="rd" style="font-size:13px;color:var(--text-secondary);line-height:1.6"></div>
 <script>
 const cv=document.getElementById('cv');
-function dark(){const m=document.documentElement.dataset.theme;return m?m==='dark':matchMedia('(prefers-color-scheme: dark)').matches;}
+function dark(){return true;}
 function draw(){const D=+document.getElementById('sd').value;document.getElementById('sdo').textContent=D+'λ';
  const W=cv.clientWidth||380,H=Math.round(W*0.78),dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);

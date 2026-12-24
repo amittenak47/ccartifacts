@@ -16,19 +16,13 @@
    Colors come from the shared theme (assets/theme.css), and the page sits on the shared
    background (assets/backdrop.js): color washes and the Farey disk drifting behind it. */
 :root{
-  --bg:var(--surface-0); --panel:var(--surface-2); --ink:var(--text-primary); --muted:var(--text-secondary); --line:#D5DBE4; --soft:var(--surface-1);
-  --hyp:var(--text-accent); --hyp-soft:var(--bg-accent); --euc:var(--amber); --euc-soft:#F7E6D2; --tree:#7B8596; --bad:#C23A3A; --good:#1F7A3A;
+  --bg:var(--surface-0); --panel:var(--surface-2); --ink:var(--text-primary); --muted:var(--text-secondary); --line:#1F242B; --soft:var(--surface-1);
+  --hyp:var(--text-accent); --hyp-soft:var(--bg-accent); --euc:var(--amber); --euc-soft:#33240F; --tree:#8792A4; --bad:#F27474; --good:#5CC27A;
   --display:"Newsreader","Iowan Old Style","Palatino Linotype",Georgia,serif;
   --body:"Public Sans","Segoe UI",system-ui,-apple-system,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
-  --tile-l:78; --tile-s:52;
+  --tile-l:34; --tile-s:42; color-scheme:dark;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --line:#26303D; --euc-soft:#33240F; --tree:#8792A4; --bad:#F27474; --good:#5CC27A;
-  --tile-l:34; --tile-s:42; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --line:#26303D; --euc-soft:#33240F; --tree:#8792A4; --bad:#F27474; --good:#5CC27A;
-  --tile-l:34; --tile-s:42; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65;padding-inline:16px;padding-block:0 64px}
 .wrap{max-width:1080px;margin:0 auto}

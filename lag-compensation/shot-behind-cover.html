@@ -12,27 +12,15 @@
 <link rel="expect" href="#page-ready" blocking="render">
 <style>
 /* Layout: three synchronized "screens" (Alice, Server, Bob) over one shared wire timeline, controls above, verdicts below.
-   Colors follow the shared theme (slate, with violet, amber and teal for Alice, the server and Bob),
+   Colors follow the shared theme (OLED black, with violet, amber and teal for Alice, the server and Bob),
    written as hex because the canvas code mixes them with alpha. The page sits on the shared background. */
 :root{
-  --bg:#F2F5F8; --surface:#FFFFFF; --surface-2:#E9EEF3; --ink:#152033; --muted:#4F5B6E; --line:#D5DBE4;
-  --alice:#5B4FC4; --bob:#0A7C70; --server:#B5620A; --danger:#D23A2C; --ok:#2C8A55;
-  --floor:#F7F9FB; --grid:#E6EBF1; --pillar:#26313A; --hatch:#4A5660;
+  --bg:#000000; --surface:#111316; --surface-2:#181B1F; --ink:#EDEFF2; --muted:#A6AFBD; --line:#262B33;
+  --alice:#9C95F0; --bob:#3CC4B4; --server:#E9A24A; --danger:#FF6A5C; --ok:#5ACB8B;
+  --floor:#07090C; --grid:#12161C; --pillar:#3B4754; --hatch:#596673; color-scheme:dark;
   --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0E131A; --surface:#18212D; --surface-2:#1F2935; --ink:#E5EAF1; --muted:#A3AEBF; --line:#26303D;
-    --alice:#9C95F0; --bob:#3CC4B4; --server:#E9A24A; --danger:#FF6A5C; --ok:#5ACB8B;
-    --floor:#111823; --grid:#1A2330; --pillar:#3B4754; --hatch:#596673; color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0E131A; --surface:#18212D; --surface-2:#1F2935; --ink:#E5EAF1; --muted:#A3AEBF; --line:#26303D;
-  --alice:#9C95F0; --bob:#3CC4B4; --server:#E9A24A; --danger:#FF6A5C; --ok:#5ACB8B;
-  --floor:#111823; --grid:#1A2330; --pillar:#3B4754; --hatch:#596673; color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{margin:0}

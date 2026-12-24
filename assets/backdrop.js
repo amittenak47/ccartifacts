@@ -12,7 +12,7 @@
 (function () {
   var root = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)');
   function tok(n) { return getComputedStyle(root).getPropertyValue(n).trim(); }
-  function isDark() { return root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); }
+  function isDark() { return true; } // the site is OLED black in every mode
 
   function line(c, f, n) { c.beginPath(); for (var i = 0; i <= n; i++) { var p = f(i / n); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } c.stroke(); }
   function glow(c, x, y, r, color) {

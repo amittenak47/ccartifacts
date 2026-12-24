@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Cipher Latent Space</title>
+<meta name="claude:search" content="A graduate-level interactive explainer of the hidden internal state of AES-128, ChaCha20, Ascon, Keccak-f[1600] and RC4, mapped round by round the way people draw an AI model's latent space. Step through every round operation with a one-bit twin, read S-box difference and linear tables, measure avalanche and train a linear distinguisher in the browser. Adds a round-by-round AES trace of your own string, the S-box and its inverse with full decryption, wide-trail formulas, how machine learning tests diffusion, and diffusion models compared with LWE encryption. Blue security-envelope look.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Spline+Sans+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;500&text=%E2%81%B0%C2%B9%C2%B2%C2%B3%E2%81%B4%E2%81%B5%E2%81%B6%E2%81%B7%E2%81%B8%E2%81%B9%E2%81%BB%E2%82%80%E2%82%81%E2%82%82%E2%82%83%E2%82%84%E2%82%85%E2%82%86%E2%82%87%E2%82%88%E2%82%89%E2%82%91&display=swap">
+<link rel="stylesheet" href="../assets/transition.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Math&text=%E2%8A%95%E2%8B%98%E2%8B%99&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1020);--ink:light-dark(#10142b,#eef0fb);--soft:light-dark(#4a5072,#aab0d0);--line:light-dark(#c9cfe6,#333a5e);--wash:light-dark(#eef1fb,#161b36);
+--field:light-dark(#1b3cb4,#14236e);--deep:light-dark(#102675,#0a1240);--blue:light-dark(#1f49d6,#5b82f5);--red:light-dark(#d4371c,#e8583a);--teal:light-dark(#0b8f7a,#1fa389);--c4:light-dark(#3d4260,#c3c8e6);
+--tint:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' fill='none' stroke='%23000' stroke-width='1.3'%3E%3Cpath d='M0 0Q7 14 14 7T28 0M0 14Q7 0 14 7T28 14M0 7Q7 0 14 0T28 7M0 7Q7 14 14 14T28 7'/%3E%3C/svg%3E");--mono:'Noto Sans Math','Spline Sans Mono',ui-monospace,Menlo,monospace;--serif:'Noto Sans Math','Noto Serif',Newsreader,'Iowan Old Style',Georgia,serif;--sans:'Noto Sans Math',Archivo,'Helvetica Neue',Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.62 var(--serif);overflow-x:clip;font-optical-sizing:auto}
+button,input,select,textarea,label,table,legend,figcaption,nav,.note,.cap,.axis,.where,.stat,.mets,.pick,.seg,.kinds,.lg,.keys,.ends,.ctl,.pb,.sig,.ramp,.ab,.trl,.ex,.tctl,.sx,.chain,.chart,.sbars,.bits2,.sg,.fx .m,.modes figcaption,.dm figcaption,.sbox figcaption,.ops .m,#opf,#rcout,#uout,#bread,#cell,.toc{font-family:var(--sans)}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(16px,calc((100% - 1240px)/2),4vw);position:relative}
+.field{background:var(--field);color:#fff;isolation:isolate}
+h1,h2{font-family:var(--serif);font-weight:500;line-height:1.08;letter-spacing:-.012em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,4.6vw,54px)}h2{font-size:clamp(29px,3.4vw,42px);max-width:26ch}h3{margin:0;font:600 18px/1.25 var(--sans)}
+p{margin:0;max-width:66ch;text-wrap:pretty;hanging-punctuation:first}p+p{margin-top:12px}.hd p+p{margin-top:12px}
+code,.m{font-family:var(--mono);font-size:.92em}
+button,input,textarea{font:inherit;font-family:var(--sans);color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}.field :focus-visible{outline-color:#fff}
+.btn{min-height:44px;padding:8px 18px;border-radius:10px;border:1.5px solid currentColor;background:none;font-weight:600}.btn:hover{text-decoration:underline;text-underline-offset:3px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid currentColor;border-radius:10px;overflow:hidden}.seg label{position:relative;min-height:42px;display:flex;align-items:center;padding:6px 13px;font-weight:600;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.seg label:has(:checked){background:var(--ink);color:var(--bg)}.field .seg label:has(:checked){background:#fff;color:#102675}.seg label:has(:focus-visible){outline:3px solid var(--red);outline-offset:-6px}
+.hd{display:grid;gap:18px;max-width:760px}.sub{font:italic 400 clamp(19px,2vw,22px)/1.4 var(--serif);color:var(--soft);margin-top:-6px;max-width:52ch}.say .sub{margin-top:10px;color:inherit;opacity:.85}.hd p{font-size:18.5px}
+.band+.band{border-top:1px solid var(--line)}.hero+.toc+.band,.field+.band,.band+.field{border-top:0}
+.note{font-size:14px;line-height:1.5;color:var(--soft)}.field .note{color:#dfe5ff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{display:grid;gap:18px 40px;grid-template:"nav nav" auto "say win" auto "now win" 1fr "track track" auto/minmax(0,5fr) minmax(0,7fr);padding-block:clamp(18px,2.6vw,40px) clamp(28px,4vw,56px)}
+.hero::before,.edge::before{content:"";position:absolute;inset:0;z-index:-1;background:#fff;opacity:.17;-webkit-mask:var(--tint);mask:var(--tint)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--field) 38%,transparent 62%)}
+.byline{grid-area:nav;font:500 15px/1.4 var(--sans);color:#dfe5ff;max-width:none}
+.say{grid-area:say}.say p{margin-top:14px;font-size:18px;line-height:1.55}.say .seg{margin-top:6px}
+.win{grid-area:win;background:var(--bg);color:var(--ink);border-radius:22px;box-shadow:inset 0 2px 5px #0005,0 0 0 1px #fff3;padding:14px 16px 16px;position:relative;isolation:isolate;overflow:hidden;align-self:start}
+.win::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--blue);-webkit-mask:var(--tint);mask:var(--tint);opacity:var(--shut,0);transition:opacity .5s}
+.kinds{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}.kinds span{display:inline-flex;gap:7px;align-items:center}.kinds svg{width:14px;height:14px}
+#map{display:block;width:100%;height:clamp(270px,34vw,420px);touch-action:pan-y;cursor:crosshair;border-radius:8px}
+.k0{fill:var(--blue);stroke:var(--blue)}.k1{fill:var(--red);stroke:var(--red)}.k2{fill:var(--teal);stroke:var(--teal)}
+#map path{stroke:var(--bg);stroke-width:1.5}#map line{stroke-width:1.4;opacity:.55}#map line.x{stroke:var(--soft);opacity:.42}#ring{fill:none;stroke:var(--ink);stroke-width:2.5}
+.pick{display:grid;gap:2px 18px;grid-template-columns:auto minmax(0,1fr);align-items:baseline;border-top:1px solid var(--line);font-size:14px;background:var(--bg);margin:0 -16px -16px;padding:10px 16px 14px}
+.pick b,.pick code{font:500 13.5px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.pick span{color:var(--soft)}
+.now{grid-area:now;min-height:9em}.now strong{display:block;font:500 26px/1.2 var(--serif);margin-bottom:6px}.now p{font-size:17.5px}
+.track{grid-area:track}
+.cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;align-items:end;font-size:15px}.cap output{font-size:28px;font-weight:720;font-stretch:112%;line-height:1}
+.cap div{display:flex;gap:10px;align-items:baseline}.cap small{font-size:14px;opacity:.9}
+.scrub{position:relative;margin-top:10px;border-radius:6px}
+.bars{display:grid;grid-template-columns:repeat(var(--n),1fr);height:84px;align-items:end}
+.bars i{display:block;margin-inline:1.5px;background:#fff7;border-radius:3px 3px 0 0;transition:height .3s}.bars i.on{background:#fff}
+.bars::after{content:"";position:absolute;inset:auto 0 calc(84px*.326);border-top:2px dashed #fff;opacity:.75}
+.scrub input{position:absolute;inset:-4px 0 -14px;width:100%;height:102px;margin:0;opacity:0;cursor:ew-resize}
+.scrub:focus-within{outline:3px solid #fff;outline-offset:4px}
+#dot{height:14px;position:relative}#dot::after{content:"";position:absolute;top:3px;left:calc((var(--s) + .5)*100%/var(--n) - 7px);width:14px;height:14px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #fff}
+.ends{display:flex;justify-content:space-between;font-size:14px;margin-top:8px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px}.btn.main{background:#fff;color:#102675;border-color:#fff;min-width:104px}
+@media(max-width:860px){.hero{grid-template:"nav" "say" "win" "track" "now"/minmax(0,1fr)}.hero::after{background:linear-gradient(var(--field) 300px,transparent 520px)}.now,.track{background:var(--field);border-radius:12px;box-shadow:0 0 0 8px var(--field)}}
+@media(max-width:480px){.pick{grid-template-columns:1fr}}
+</style>
+<header class="band field hero" id="top">
+  <p class="byline"><a class="crumb" href="../index.html#cipher-latent-space">&larr; All artifacts</a> · An interactive essay in four parts · about 30 minutes · every figure runs live in your browser</p>
+  <div class="say" id="map-sec">
+    <h1>Scrambled, not stirred</h1><p class="sub">What happens to messages that look alike once they are encrypted? Four ciphers give the same answer: after multiple rounds of encryption, every trace of the resemblance is gone.</p>
+    <p>An AI model's latent space has hundreds or thousands of dimensions, but squashed onto a flat map, similar inputs still land near one another. A cipher also carries a hidden internal state while it works. This essay projects that state onto a map in the same way, round by round, to show what encryption is built to do: erase every trace of similarity, and do it fast.</p>
+    <p>On the map, 96 short messages of three kinds start out in three tight groups. Drag the slider to run the cipher, and after multiple rounds of encryption the groups dissolve into noise. With AES you can keep going and decrypt, and watch the groups return, but only with exactly the right key.</p>
+    <fieldset style="border:0;margin:18px 0 0;padding:0"><legend class="note" style="padding:0">Primitive</legend>
+    <div class="seg" id="ciph"><label><input type="radio" name="c" value="aes" checked>AES-128</label><label><input type="radio" name="c" value="chacha">ChaCha20</label><label><input type="radio" name="c" value="ascon">Ascon</label><label><input type="radio" name="c" value="keccak">Keccak</label></div></fieldset>
+  </div>
+  <div class="win" id="win">
+    <div class="kinds"><span><svg viewBox="-7 -7 14 14"><path class="k0" d="M-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0"/></svg>payments</span><span><svg viewBox="-7 -7 14 14"><path class="k1" d="M-4.6-4.6h9.2v9.2h-9.2z"/></svg>meetings</span><span><svg viewBox="-7 -7 14 14"><path class="k2" d="M0-6L6 4.6H-6z"/></svg>rain reports</span></div>
+    <svg id="map" tabindex="0" role="group" aria-label="Map of 96 cipher states. Arrow keys step through messages."></svg>
+    <div class="pick" aria-live="polite"><span>Message</span><b id="pm"></b><span>Its state now</span><code id="ps"></code></div>
+  </div>
+  <div class="track">
+    <div class="cap"><div><output id="share"></output><span>nearest neighbour is the same kind</span></div><div><output id="dist"></output><span>mean distance, share of state bits</span></div><div><output id="ev"></output><span>variance the map can show</span></div></div>
+    <div class="scrub" id="scrub"><div class="bars" id="bars"></div><div id="dot"></div><input type="range" id="step" min="0" max="10" value="0" aria-label="Round"></div>
+    <div class="ends"><span>Input</span><span id="endmid">Ciphertext</span><span id="endlbl">Decrypted</span></div>
+    <div class="ctl"><button class="btn main" id="play">Play</button><fieldset id="decf" style="border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center"><legend style="float:left;padding:0">Decrypt with</legend><div class="seg" id="dkey"><label><input type="radio" name="dk" value="good" checked>the right key</label><label><input type="radio" name="dk" value="bad">one bit wrong</label></div></fieldset><button class="btn" id="newkey" style="color:#fff">New random key</button><span class="note">Dashed line: 33%, chance for three equal groups. The state readout shows its first 32 bytes.</span></div>
+    <p class="note" id="decnote" hidden style="margin-top:10px">Only AES runs backwards here. ChaCha20 and Ascon decrypt by regenerating the same keystream and XORing it off, and SHA-3 is a hash with nothing to decrypt.</p>
+  </div>
+  <div class="now" aria-live="polite"><strong id="sname"></strong><p id="stext"></p></div>
+</header>
+<style>
+.toc{background:var(--bg);border-bottom:1px solid var(--line);padding-inline:max(16px,calc((100% - 1240px)/2),4vw)}
+.toc div{display:flex;gap:4px 24px;overflow-x:auto;scrollbar-width:none}.toc div::-webkit-scrollbar{display:none}
+.toc a{flex:none;padding:13px 0 11px;font-size:14px;font-weight:500;color:var(--soft);text-decoration:none;border-bottom:2px solid transparent}
+.toc a:hover{color:var(--ink)}.toc a[aria-current=true]{color:var(--ink);border-bottom-color:var(--red)}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:30}}
+.brief{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:30px 64px;align-items:start}
+.find{margin:18px 0 0;padding:0;list-style:none;counter-reset:f;display:grid;gap:16px}
+.find li{counter-increment:f;display:grid;grid-template-columns:2.1em minmax(0,1fr);font-size:17.5px;line-height:1.55}.intro{margin-top:16px}.intro p{font-size:18.5px}.intro p+p{margin-top:14px}
+.find li::before{content:counter(f);font:600 15px/1.9 var(--sans);color:var(--red)}.find b{font-weight:500}
+.parts{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:16px;font-family:var(--sans)}
+.parts>li>span{display:block;font:italic 400 17px var(--serif);color:var(--soft);margin-bottom:4px}
+.parts ol{margin:0;padding:0;list-style:none;display:grid;gap:2px}.parts a{color:var(--ink);text-decoration:none;font-size:15.5px;display:block;padding:3px 0}.parts a:hover{text-decoration:underline;text-underline-offset:3px}
+.parts a small{color:var(--soft);font-size:14px}
+@media(max-width:900px){.brief{grid-template-columns:minmax(0,1fr)}}
+</style>
+<nav class="toc" aria-label="Sections"><div id="tocbar"><a href="#map-sec">Latent map</a><a href="#rounds">Round functions</a><a href="#trace">String trace</a><a href="#sbox-inv">S-box and inverse</a><a href="#sboxes">S-box tables</a><a href="#formulas">Formulas</a><a href="#diffusion">Avalanche</a><a href="#probe">Distinguisher</a><a href="#modes">Modes</a><a href="#llm">Language models</a><a href="#llm-diff">LLMs and diffusion</a><a href="#diffmodels">Diffusion models</a><a href="#compare">Comparison</a><a href="#refs">References</a></div></nav>
+<section class="band brief" id="brief">
+  <div><h2>Meaning is geometry, until it isn't</h2><p class="sub">An AI model keeps similar things together. A cipher is built to pull them apart, and the same kind of picture shows both.</p>
+  <div class="intro">
+    <p>When a language model reads a sentence, it turns it into a long list of numbers: a point in what researchers call its latent space. The useful property of that space is that meaning becomes geometry. Sentences about the weather land near other sentences about the weather, and a small change to the input usually moves the point only a little. That is why squashing those points onto a flat map, with a method such as PCA or t-SNE, so often shows recognizable clusters.</p>
+    <p>A cipher also turns its input into a list of numbers, and it also passes that list through many layers of computation, which cryptographers call rounds. They speak of the cipher's internal state rather than a latent space, but it is also a long vector of numbers, so it can be projected onto a map in the same way. What differs is the goal. A cipher is designed so that the map shows nothing at all. Messages that are almost identical should end up as far apart as messages with nothing in common, and no one without the key should be able to tell the result from random noise.</p>
+    <p>The essay makes that idea concrete, and every figure in it runs a real cipher in your browser. The first part maps the internal state of four modern designs: AES, the standard block cipher; ChaCha20, the stream cipher used across the web; Ascon, the new standard for small devices; and Keccak, the permutation inside SHA-3. It then slows down to show what happens inside a single round. The second part looks at the S-box, the component that keeps a cipher from being solved like a system of linear equations, and at the formulas that tell designers how many rounds are enough. The third part measures the result, including with a small machine-learning model trained to spot the cipher. The last part turns to language models and diffusion models, and asks what they can and cannot see in encrypted data.</p>
+    <p>Each section starts from the idea in plain words, with a small worked example where one helps, and then hands you a figure to try it on. You flip a bit, drag a slider or type your own message, and watch the cipher respond.</p>
+  </div>
+  <h3 style="margin-top:34px">What the figures show</h3>
+  <ol class="find">
+    <li><span>Related messages stop clustering after two rounds of AES, and after three rounds of ChaCha20, Ascon and Keccak. Each of these ciphers runs far more rounds than that, between 10 and 24.</span></li>
+    <li><span>By the same point, flipping a single bit of the input changes about half of the output bits, which is exactly what a random function would do.</span></li>
+    <li><span>A simple trained model can still tell the cipher from noise for one to three rounds. The best published attacks reach seven rounds, and the full ciphers remain out of reach.</span></li>
+    <li><span>The safety margin of AES rests on a proof rather than on experiments. Any four rounds force a difference through at least 25 S-boxes, which makes every individual attack path less likely than one in 2¹⁵⁰.</span></li>
+    <li><span>A language model can recognize the packaging of encrypted data, such as its encoding, length and headers, but nothing of the message inside. Diffusion models share the word "diffusion" with cryptography, yet they destroy information as they add noise, while a cipher only hides it.</span></li>
+  </ol></div>
+  <div><h3>Contents</h3>
+  <ol class="parts">
+    <li><span>Part one: the shape of the state</span><ol><li><a href="#map-sec">Scrambled, not stirred</a></li><li><a href="#rounds">Round and round it goes</a></li><li><a href="#trace">One small bit for a message</a></li></ol></li>
+    <li><span>Part two: the nonlinear core</span><ol><li><a href="#sbox-inv">Thinking inside the box</a></li><li><a href="#sboxes">Two tables, no tells</a></li><li><a href="#formulas">Exponential, my dear Watson</a></li></ol></li>
+    <li><span>Part three: measuring the result</span><ol><li><a href="#diffusion">The butterfly effect</a></li><li><a href="#probe">Spot the difference</a></li><li><a href="#modes">The penguin problem</a></li></ol></li>
+    <li><span>Part four: language models and diffusion models</span><ol><li><a href="#llm">Judging a letter by its envelope</a></li><li><a href="#llm-diff">Trust, but verify</a></li><li><a href="#diffmodels">False friends</a></li></ol></li>
+    <li><span>Closing</span><ol><li><a href="#compare">Strange bedfellows</a></li><li><a href="#refs">Method and references</a></li></ol></li>
+  </ol>
+  <p class="note" style="margin-top:18px">The avalanche and distinguisher charts are computed in the background and fill in about ten seconds after the page opens.</p></div>
+</section>
+
+
+<style>
+.tabs{margin-top:22px}
+.stepper{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:22px 40px;margin-top:22px;align-items:start}
+.sv{background:var(--wash);border-radius:16px;padding:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.grid4 i,.g16 i{font-style:normal;border-radius:8px;background:color-mix(in oklab,var(--red) calc(var(--d,0)*100%),var(--bg));padding:8px 6px;text-align:center;font-family:var(--mono);line-height:1.25;box-shadow:inset 0 0 0 1px var(--line)}
+.grid4 i b{display:block;font-weight:500;font-size:clamp(14px,2vw,20px)}.grid4 i small{display:block;font-size:12.5px;color:var(--soft)}
+.grid4 i.hot,.g16 i.hot{color:light-dark(#fff,#0d1020)}.grid4 i.hot small{color:inherit;opacity:.85}
+.grid4 i.q{box-shadow:inset 0 0 0 3px var(--ink)}
+.g16{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}.g16 i{padding:3px 0;font-size:clamp(9px,1.2vw,12.5px);border-radius:3px;box-shadow:none}
+.g16 i.ii{box-shadow:inset 0 0 0 2px var(--ink)}.g16 i.jj{box-shadow:inset 0 0 0 2px var(--blue)}
+.sv canvas{display:block;width:100%;image-rendering:pixelated}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:6px;gap:12px}
+.ops h3{margin-top:4px}.ops .m{display:block;margin-top:10px;white-space:pre-wrap;font-size:14px;background:var(--wash);border-radius:10px;padding:10px 12px}
+.where{font-size:15px;color:var(--soft)}.where b{color:var(--ink);font-size:30px;font-stretch:112%;line-height:1;display:block;margin-bottom:4px}
+.nav2{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.sbars{display:flex;align-items:end;height:70px;gap:1px;margin-top:20px;cursor:pointer;touch-action:pan-y}.sbars i{flex:1;background:color-mix(in oklab,var(--red) 55%,var(--bg));border-radius:2px 2px 0 0;min-height:1px}.sbars i.on{background:var(--ink)}.sbars i.rb{margin-left:3px}
+.keys{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:10px}.keys span{display:inline-flex;gap:7px;align-items:center}.keys i{width:14px;height:14px;border-radius:3px;display:inline-block}
+#rcbias{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:900px){.stepper{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="rounds">
+  <div class="hd"><h2>Round and round it goes</h2><p class="sub">Some steps in a round spread a difference; others only move it around. Step through them and the pattern becomes clear.</p>
+  <div><p>The map shows the state only between rounds, but each round is itself a short sequence of operations, and they do very different jobs. Some mix bits together, some only move them around, and one mixes in the key. To tell them apart, this figure runs two copies of the selected message side by side. The copies differ in a single bit, and the grid marks in red every place where their states have come to differ.</p><p>Step forward and watch the red spread. The strip of bars underneath counts the differing bits after every operation, so you can see the moments when the difference jumps and the moments when it is only shuffled into new positions. RC4, an older stream cipher that is no longer considered safe, is included for contrast. It never puts the message into its state at all, so here the message serves as its key.</p></div></div>
+  <div class="seg tabs" id="rtab"><label><input type="radio" name="r" value="aes" checked>AES-128</label><label><input type="radio" name="r" value="chacha">ChaCha20</label><label><input type="radio" name="r" value="ascon">Ascon</label><label><input type="radio" name="r" value="keccak">Keccak</label><label><input type="radio" name="r" value="rc4">RC4</label></div>
+  <div class="stepper">
+    <div><div class="sv" id="sv"></div><div class="keys"><span><i style="background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)"></i>same in both</span><span><i style="background:var(--red)"></i>differs from the twin</span><span id="kextra"></span></div></div>
+    <div class="ops">
+      <div class="where"><b id="wd"></b><span id="wh"></span></div>
+      <h3 id="opn"></h3><p id="opt" style="margin-top:8px"></p><span class="m" id="opf"></span>
+      <div class="nav2"><button class="btn" id="sprev">Previous</button><button class="btn" id="snext">Next</button><button class="btn" id="sround">End of round</button></div>
+      <div id="rcbias" hidden><h3>Measure the second-byte bias</h3><p style="margin-top:6px">A random byte is 0 with probability 1/256. RC4's second output byte is 0 about twice as often, a distinguisher found by Mantin and Shamir in 2001.</p><div class="nav2"><button class="btn" id="rcgo">Run 262,144 random keys</button></div><p id="rcout" class="where" style="margin-top:10px"></p></div>
+    </div>
+  </div>
+  <div class="sbars" id="sbars" role="slider" tabindex="0" aria-label="Differing bits after each operation"></div>
+  <div class="axis"><span>Start</span><span id="sbmax"></span><span>End</span></div>
+</section>
+
+<style>
+.aside{margin-top:26px;background:var(--wash);border-radius:16px;padding:20px 22px;box-shadow:0 0 0 1px var(--line);max-width:760px}
+.aside h3{margin-bottom:8px}.aside p{font-size:17px}.aside p+p{margin-top:10px}
+.aside .eq{display:block;font:15px/1.7 var(--mono);margin:10px 0;padding:10px 14px;background:var(--bg);border-radius:10px;overflow-x:auto;white-space:pre}
+.defs{margin:26px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 36px;max-width:1240px}
+.defs div{border-top:1px solid var(--line);padding-top:12px}.defs dt{font:600 16px var(--sans)}.defs dd{margin:4px 0 0;font-size:16.5px;line-height:1.55}
+@media(max-width:800px){.defs{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.alt{background:var(--wash)}
+.tctl{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;margin-top:24px}.tctl label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.tctl input[type=text],.tctl select{font:500 17px var(--mono);min-height:46px;padding:8px 12px;border:1.5px solid var(--soft);border-radius:10px;background:var(--bg);color:var(--ink)}
+.tctl input[type=text]{width:min(100%,15.5em)}.chk{display:flex!important;grid-auto-flow:column;align-items:center;gap:10px!important;font-weight:500!important;min-height:46px}.chk input{width:20px;height:20px;accent-color:var(--red)}
+.tt{margin-top:16px;font-size:15px;border-collapse:collapse;width:100%}.tt th,.tt td{border-top:1px solid var(--line);font-family:var(--sans);padding:7px 14px 7px 0;text-align:left;vertical-align:middle}.tt thead th{border:0;font-weight:600}
+.tt td.h{font:14px var(--mono);white-space:nowrap}.tt td.h u{text-decoration:none;color:var(--red);font-weight:500}.tt td.n{font:14px var(--mono);text-align:right;white-space:nowrap}
+.tt .bar{position:relative;height:12px;background:var(--wash);border-radius:3px;min-width:90px}.tt .bar i{position:absolute;inset:0 auto 0 0;background:var(--red);border-radius:3px}.tt .bar s{position:absolute;top:-3px;bottom:-3px;left:50%;border-left:2px dashed var(--soft)}
+.tt tr.rd th{font-weight:600}.tt tr.op th{font-weight:400;color:var(--soft)}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 26px;margin-top:26px}.four p{font-size:16.5px;margin-top:4px}.four h3{font-size:17px}
+@media(max-width:900px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.four{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="trace">
+  <div class="hd"><h2>One small bit for a message</h2><p class="sub">Change one bit of a message, and two rounds later half of the state has changed. That single fact explains the whole map.</p>
+  <div><p>This is the same experiment written out in numbers. Type any 16 characters and choose one to alter, and the table follows both versions of the message through all ten rounds of AES. Each row is the 16-byte state after a round, and the red bytes are those where the two versions differ.</p><p>Why change only one bit? Because that is the smallest difference two messages can have. If a cipher turns even that into a difference across about half the state, it will do the same to any larger difference, and any two distinct messages will end up looking unrelated. Cryptographers call this diffusion, or the avalanche effect. It is also where differential cryptanalysis begins: a family of attacks that chooses an input difference and tries to predict how it travels through the rounds.</p><p>The same fact explains the map. Two states sit close together when few of their bits differ, so messages of the same kind start out close. With the default message, the one-bit difference grows to 14 bits after the first round and to 66 after the second. From then on, every pair of messages is about 64 bits apart, half of the 128, and the clusters have nowhere left to survive.</p></div></div>
+  <div class="aside"><h3>How to read the numbers</h3>
+    <p>Computers store everything as bits, each one a 0 or a 1. Eight bits make a byte, which can hold any of 256 values. Writing 8 bits out in full is clumsy, so bytes are usually shown in hexadecimal: base 16, using the digits 0 to 9 and then the letters a to f. Each byte takes exactly two hexadecimal digits. The letter "m", for example, is stored as the byte 01101101, which is written 6d.</p>
+    <p>The table shows each 16-byte state as 32 hexadecimal digits, in four groups of four bytes, one group per column of the AES grid. The operation that combines a state with a key is XOR, written ⊕. It compares two bytes bit by bit and outputs 1 wherever they differ:</p>
+    <span class="eq">  0110 1101   (6d, the letter m)
+⊕ 0000 0001   (01)
+= 0110 1100   (6c, the letter l)</span>
+    <p>Applying the same XOR twice undoes it, which is why the same key both encrypts and decrypts.</p></div>
+  <div class="tctl"><label for="tmsg">Message, 16 characters<input type="text" id="tmsg" maxlength="16" value="meet Tue 3:45 pm" autocomplete="off" spellcheck="false"></label>
+    <label for="tpos">Twin: flip the lowest bit of character<select id="tpos"></select></label>
+    <label class="chk" for="tall"><input type="checkbox" id="tall">Show every operation</label></div>
+  <p class="note" id="tpair" style="margin-top:12px"></p>
+  <div class="scroll"><table class="tt"><thead><tr><th>Step</th><th>State, column by column. Red bytes differ from the twin</th><th>Bits differing</th><th>Out of 128, dashed at 64</th></tr></thead><tbody id="ttab"></tbody></table></div>
+  <div class="four">
+    <div><h3>SubBytes</h3><p>Each byte goes through the 256-entry S-box. The only nonlinear step. A change stays inside its byte but becomes several bits.</p></div>
+    <div><h3>ShiftRows</h3><p>Row r rotates left r places. No value changes; bytes that shared a column move to different columns.</p></div>
+    <div><h3>MixColumns</h3><p>Each column is multiplied by a fixed MDS matrix, so one changed byte changes all four. This is where a difference spreads.</p></div>
+    <div><h3>AddRoundKey</h3><p>XOR the round key: the only step that uses the key. Round 10 skips MixColumns, which is linear and keyless.</p></div>
+  </div>
+  <p class="note" style="margin-top:16px">Key: the page's key, 00 01 … 0f until you press New random key at the top.</p>
+</section>
+
+<style>
+.sbx{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 40px;margin-top:24px;align-items:start}
+.sg{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}
+.sg button{padding:0;height:clamp(20px,2.4vw,28px);border:0;border-radius:3px;background:var(--bg);font:clamp(9px,1vw,12px) var(--mono);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.sg button.x{background:var(--ink);color:var(--bg)}.sg button.y{background:var(--red);color:light-dark(#fff,#0d1020)}.sg button:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+.chain{font-size:15px;margin-top:8px}.steps{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;max-width:420px}.steps span{color:var(--soft)}.steps b{font:500 18px var(--mono);background:var(--wash);border-radius:8px;padding:5px 12px;box-shadow:inset 0 0 0 1px var(--line);text-align:center;min-width:3.2em}.chain .note{margin-top:10px}
+.bits2{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;max-width:320px}.bits2 button,.bits2 span{width:auto;height:36px;display:inline-flex;align-items:center;justify-content:center;font:15px var(--mono);border-radius:8px;border:1.5px solid var(--line);background:var(--bg);padding:0}
+.bits2 button[aria-pressed=true]{border-color:var(--red);color:var(--red);font-weight:600}.bits2 span.d{background:var(--red);border-color:var(--red);color:light-dark(#fff,#0d1020)}
+.sx{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:8px 14px;align-items:center;margin-top:14px;font-size:14px;color:var(--soft)}
+.undo{margin-top:30px}.undo td.h{font:14px var(--mono);white-space:nowrap}.ok{color:var(--teal);font-weight:600}.bad{color:var(--red);font-weight:600}
+@media(max-width:900px){.sbx{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.tt thead{display:none}.tt,.tt tbody,.tt tr,.tt th,.tt td{display:block;width:auto}.tt tr{border-top:1px solid var(--line);padding:10px 0}.tt th,.tt td{border:0!important;padding:2px 0!important}.tt td.h{white-space:normal;word-spacing:.4em;line-height:1.7}.tt td.n{text-align:left}.tt td.n::after{content:' bits differ';font-family:var(--sans);color:var(--soft)}.tt .bar{margin-top:4px}.undo .tt td:last-child{font-size:14px}}
+</style>
+<section class="band" id="sbox-inv">
+  <div class="hd"><h2>Thinking inside the box</h2><p class="sub">Without this one lookup table, AES could be solved like a set of school equations. With it, the cipher only runs backwards for someone holding the key.</p>
+  <div><p>Most of AES is simple arithmetic on bits: rotations, XORs and multiplications by fixed constants. All of these operations are <i>linear</i>, which means each output bit is just an XOR of some input bits. If they were the whole cipher, an attacker could write every output bit as an XOR of message bits and key bits, collect enough of these equations, and solve them for the key with the elimination method taught in school algebra, which a computer does in a fraction of a second. The S-box, short for substitution box, is what prevents this. It is a fixed table of 256 entries that replaces each byte with another, chosen to be as far from linear as a table of that size can be.</p><p>The table is not a random shuffle. Each entry is computed in two steps. First the byte is replaced by its <i>inverse</i>, the byte that gives 1 when multiplied by it. That only makes sense once we know how to multiply two bytes, which is what the box below explains. Second, the bits of the result are mixed by a fixed rule and the constant 63 (in hexadecimal) is XORed in. That second step hides the tidy algebra of the inversion, which an attacker could otherwise exploit, and makes sure that no byte is mapped to itself. Click any cell of the table to watch both steps happen, and flip bits of the input to see a small change become a larger one.</p></div></div>
+  <div class="aside"><h3>Arithmetic on bytes: the field GF(2⁸)</h3>
+    <p>A <i>field</i> is any set of numbers in which you can add, subtract, multiply and divide (except by zero) and the familiar rules still hold. The ordinary fractions form a field. So do the 256 possible byte values, once addition and multiplication are defined in a particular way. Mathematicians call this field GF(2⁸): GF stands for Galois field, after Évariste Galois, who studied finite fields in the 1830s, and 2⁸ = 256 is how many elements it has.</p>
+    <p>The trick is to read a byte as a polynomial whose coefficients are its bits. The byte 57 in hexadecimal, 01010111 in binary, becomes x⁶ + x⁴ + x² + x + 1. Adding two bytes means adding their polynomials with coefficients counted modulo 2, so 1 + 1 = 0 and nothing carries. That is exactly XOR:</p>
+    <span class="eq">57 + 83 = 57 ⊕ 83 = d4</span>
+    <p>Multiplying means multiplying the polynomials, then taking the remainder after division by one fixed polynomial of degree 8, so that the answer fits back into a byte. AES uses x⁸ + x⁴ + x³ + x + 1. The standard's own worked example is</p>
+    <span class="eq">57 × 83 = c1</span>
+    <p>That fixed polynomial cannot be factored, much as a prime number cannot. Just as every nonzero number has an inverse when you work modulo a prime, every nonzero byte then has an inverse: a partner that multiplies with it to give 1. The inverse of 53 is ca, for example, because 53 × ca = 01. Inversion scrambles the bits thoroughly. Bytes that differ in one bit have inverses that differ in an unpredictable way, and that is the property the S-box is built on. MixColumns uses the same multiplication, with the small constants 1, 2 and 3.</p></div>
+  <div class="sbx">
+    <div><div class="sg" id="sgrid" role="group" aria-label="AES S-box, 16 by 16. Row is the high hex digit of x, column the low digit. Each cell shows S(x)."></div>
+      <div class="axis"><span>Row: high hex digit of x. Column: low digit. Each cell shows S(x). Black: your x. Red: x ⊕ Δ.</span></div></div>
+    <div>
+      <h3>Building S(x)</h3>
+      <div class="chain" id="chain"></div>
+      <h3 style="margin-top:22px">One difference through one S-box</h3>
+      <p style="font-size:15px;margin-top:4px">Δ (delta) is the difference between two inputs: the bits you flip. Click bits of x to add them to Δ, and compare the two outputs.</p>
+      <div class="sx"><span>x</span><div class="bits2" id="xb"></div><span>S(x)</span><div class="bits2" id="y1"></div><span>S(x ⊕ Δ)</span><div class="bits2" id="y2"></div></div>
+      <p id="sxo" aria-live="polite" aria-atomic="true" style="margin-top:14px;font-size:15px"></p>
+      <h3 style="margin-top:22px">Undoing it</h3>
+      <div class="chain" id="ichain"></div>
+    </div>
+  </div>
+  <div class="undo">
+    <div class="tctl" style="margin-top:0"><h3 style="flex:1 1 300px">Decrypting the ciphertext from the trace above, step by step</h3>
+      <div class="seg" id="ukey"><label><input type="radio" name="uk" value="good" checked>The right key</label><label><input type="radio" name="uk" value="bad">Key one bit off</label></div></div>
+    <div class="scroll"><table class="tt"><thead><tr><th>Inverse step</th><th>State</th><th>Equals the forward state?</th></tr></thead><tbody id="utab"></tbody></table></div>
+    <p id="uout" class="where" style="margin-top:14px"></p>
+  </div>
+</section>
+
+<style>
+.sbox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:24px 32px;margin-top:22px;align-items:start}
+.sbox figure{margin:0}.sbox canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
+.sbox figcaption{font-size:14px;margin-top:8px;line-height:1.4}.sbox figcaption b{display:block;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.4}th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-top:1px solid var(--line)}thead th{border:0;font-weight:600}td.n{font-family:var(--mono);font-size:14px}
+.scroll{overflow-x:auto}
+@media(max-width:1000px){.sbox{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sbox>div{grid-column:1/-1}}
+</style>
+<section class="band" id="sboxes">
+  <div class="hd"><h2>Two tables, no tells</h2><p class="sub">How can you tell whether a lookup table is safe? Two grids of numbers expose every shortcut an attacker could take through it.</p>
+  <div><p>The two classic attacks on block ciphers each look for a particular kind of regularity in the S-box, and each kind can be laid out as a table. The figure below computes both tables from scratch, for the AES S-box and for the two much smaller S-boxes inside Ascon and Keccak.</p><p><b>Differential cryptanalysis</b>, published by Eli Biham and Adi Shamir in 1990, studies pairs of inputs. Take two inputs that differ by some pattern of bits <i>a</i> (their XOR), and look at how their outputs differ, the pattern <i>b</i>. If some pair of patterns turned up much more often than others, an attacker could predict how a difference behaves and follow it through the rounds. The <i>difference distribution table</i> counts, for every <i>a</i> and <i>b</i>, how many of the 256 inputs produce that combination. Each row adds up to 256. When every row is spread thinly, no input difference has a favourite output difference, so an attacker who chooses the input still cannot predict what comes out. In the AES S-box no entry is larger than 4, so the most predictable difference happens for 4 inputs in 256, a probability of 2⁻⁶. That largest entry is called the <i>differential uniformity</i>.</p><p><b>Linear cryptanalysis</b>, published by Mitsuru Matsui in 1993, looks for a different regularity: a combination of input bits whose XOR agrees with some combination of output bits more often than chance. Pick a set of input bits (an input mask) and a set of output bits (an output mask), XOR each set together, and count how often the two results agree across all 256 inputs. For a random table they agree about half the time. The <i>linear approximation table</i> records, for every pair of masks, the number of agreements minus the number of disagreements. Divided by 256, that is the correlation. For AES the largest is 32 / 256, or 2⁻³, which means the best combination agrees 9 times in 16 instead of the 8 that chance would give. Mathematicians call this table the <i>Walsh spectrum</i> of the S-box, because it comes from the Walsh–Hadamard transform, a version of the Fourier transform for functions of bits, and the page computes it with the same fast butterfly algorithm.</p><p>ChaCha20 is the exception among the four ciphers: it has no S-box at all, and gets its nonlinearity from the carries of ordinary addition, whose difference behaviour Helger Lipmaa and Shiho Moriai worked out exactly in 2001.</p></div></div>
+  <div class="seg tabs" id="btab"><label><input type="radio" name="b" value="aes" checked>AES S-box, 8-bit</label><label><input type="radio" name="b" value="ascon">Ascon S-box, 5-bit</label><label><input type="radio" name="b" value="chi">Keccak χ, 5-bit</label></div>
+  <div class="sbox">
+    <figure><canvas id="ddt" width="256" height="256" aria-label="Difference distribution table heatmap"></canvas><figcaption><b>Difference distribution table</b>Each row is an input difference <i>a</i>, each column an output difference <i>b</i>, and brightness shows how many inputs produce that pair. The bright dot at the top left is the trivial case of no difference at all. The scatter here is even and faint: no difference comes through much more often than any other, so there is nothing for an attacker to aim at. A bright dot would mark a difference that passes through the S-box predictably.</figcaption></figure>
+    <figure><canvas id="lat" width="256" height="256" aria-label="Linear approximation table heatmap"></canvas><figcaption><b>Linear approximation table</b>Each row is an input mask, each column an output mask, and brightness shows how strongly the two combinations of bits agree or disagree. A bright spot would mark a combination of input bits that predicts a combination of output bits unusually well, a shortcut an attacker could chain through the rounds. Apart from the trivial corner, none stands out.</figcaption></figure>
+    <div><p id="bread" class="m" style="min-height:3em">Point at a table to read one entry.</p>
+    <div class="scroll" style="margin-top:14px"><table><thead><tr><th>Measured</th><th>AES</th><th>Ascon</th><th>χ</th></tr></thead><tbody id="bstats"></tbody></table></div></div>
+  </div>
+  <dl class="defs">
+    <div><dt>Differential uniformity and best differential probability</dt><dd>The largest entry of the difference table outside the trivial corner, and the same number divided by the table size. The smaller it is, the more often even the likeliest difference fails to come through as predicted, and an attack built on it fails with it. AES's 4 out of 256 is the lowest anyone has found for an 8-bit table that can be reversed.</dd></div>
+    <div><dt>Largest linear-table entry and best linear correlation</dt><dd>The largest entry of the linear table outside the trivial corner, and that number divided by the table size. The smaller it is, the closer even the best approximation is to a coin toss, and the more ciphertexts an attacker needs before it shows. AES's 2⁻³ means the best such combination is right 9 times in 16, where pure chance would give 8.</dd></div>
+    <div><dt>Nonlinearity</dt><dd>How many of the inputs you would have to change before some combination of output bits became a plain XOR of input bits. The larger it is, the worse every linear shortcut fits the real table. AES's 112 out of 256 is the best known for an 8-bit table that can be reversed.</dd></div>
+    <div><dt>Algebraic degree</dt><dd>Every output bit can be written as an XOR of ANDs of input bits. The degree is the largest number of bits ANDed together in that formula. A linear function has degree 1; the maximum for a reversible 8-bit table is 7, which AES reaches. The 5-bit S-boxes of Ascon and Keccak have degree 2, which makes them cheap, so they rely on many more rounds.</dd></div>
+    <div><dt>Degree of the inverse</dt><dd>The same measure for the table run backwards, which matters for attacks that work from the ciphertext end.</dd></div>
+    <div><dt>Branch number</dt><dd>Over all pairs of different inputs, the smallest number of changed input bits plus changed output bits. A value of 2 means a one-bit change can sometimes produce a one-bit change on the way out; Ascon's 3 rules that out.</dd></div>
+    <div><dt>Fixed points</dt><dd>Inputs that the table maps to themselves. The second step of the AES S-box, the bit mixing and the added 63, was chosen so there are none. Keccak's χ leaves the all-zero and all-one rows unchanged.</dd></div>
+  </dl>
+</section>
+
+<style>
+.fx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 26px;margin-top:24px}.fx div{background:var(--wash);border-radius:14px;padding:16px 18px}
+.fx h3{font-size:16.5px}.fx p{font-size:16px;margin-top:6px}.fx .m{display:block;margin-top:10px;font-size:15px;line-height:1.6;color:var(--ink);white-space:pre-wrap}
+.grow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px 40px;margin-top:28px;align-items:start}
+.trl{display:flex;gap:18px;flex-wrap:wrap;align-items:end}.trl .g{display:grid;grid-template-columns:repeat(4,16px);gap:3px}.trl .g i{width:16px;height:16px;border-radius:3px;background:var(--wash);box-shadow:inset 0 0 0 1px var(--line)}.trl .g i.a{background:var(--red);box-shadow:none}
+.trl small{display:block;font-size:13px;color:var(--soft);margin-top:6px}
+.mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.mets div{background:var(--wash);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--soft)}.mets b{display:block;font-size:24px;font-stretch:112%;color:var(--ink);line-height:1.15}
+.ab{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;align-items:end;height:170px;margin-top:8px}.ab div{display:flex;flex-direction:column;justify-content:end;height:100%;text-align:center;font-size:13px;cursor:pointer}
+.ab i{display:block;background:color-mix(in oklab,var(--red) 45%,var(--bg));border-radius:4px 4px 0 0}.ab div.on i{background:var(--red)}.ab span{color:var(--soft);margin-top:4px}.ab em{font-style:normal;font-family:var(--mono);font-size:12.5px;margin-bottom:3px}
+@media(max-width:1000px){.fx{grid-template-columns:repeat(2,minmax(0,1fr))}.grow{grid-template-columns:minmax(0,1fr)}}@media(max-width:520px){.fx{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="formulas">
+  <div class="hd"><h2>Exponential, my dear Watson</h2><p class="sub">One S-box is easy to get through. Twenty-five in a row are not, and four rounds of AES guarantee at least that many.</p>
+  <div><p>On its own, a single S-box is weak protection: a well-chosen difference gets through it in the predicted way with probability 2⁻⁶. A differential attack on the whole cipher needs a <i>trail</i>, a guess of how the difference will look after every round, and it succeeds only if the guess comes true at every S-box the difference passes through. Those S-boxes are called <i>active</i>, and the probabilities multiply: two active S-boxes give at most 2⁻⁶ × 2⁻⁶ = 2⁻¹², three give 2⁻¹⁸, and so on.</p><p>So the question becomes how many S-boxes any trail must activate, and the designers of AES proved a lower bound. Their argument, the wide-trail strategy, rests on MixColumns. Its designers call the guarantee a <i>branch number</i> of 5: if a column goes in with <i>k</i> changed bytes, at least 5 − <i>k</i> bytes come out changed, so a change can never stay small for two rounds in a row. ShiftRows then makes sure the changed bytes land in different columns. From these two facts it follows that any four rounds activate at least 25 S-boxes, and so no trail through four rounds is likelier than 2⁻¹⁵⁰, far below the 2⁻¹²⁸ chance of simply guessing the key. Move the slider to see the bounds grow, next to the number of bits that actually differ in your message.</p></div></div>
+  <div class="fx">
+    <div><h3>One S-box</h3><p>For any nonzero Δ, the likeliest output difference occurs for at most 4 of 256 inputs.</p><span class="m">max DP = 4/256 = 2⁻⁶
+max |corr| = 2⁻³</span></div>
+    <div><h3>Active S-boxes</h3><p>MixColumns has branch number 5: k changed input bytes give at least 5 − k changed outputs. With ShiftRows, the wide-trail bound follows.</p><span class="m">A(1)=1  A(2)=5  A(3)=9
+A(4)=25=5²
+A(r) ≥ 25⌊r/4⌋ + A(r mod 4)</span></div>
+    <div><h3>One attack path</h3><p>Each active S-box multiplies in at most 2⁻⁶. At four rounds no single trail beats 2⁻¹⁵⁰, below 2⁻¹²⁸.</p><span class="m">P(trail) ≤ 2^(−6·A(r))
+|corr(trail)| ≤ 2^(−3·A(r))</span></div>
+    <div><h3>Algebraic degree</h3><p>Each S-box output bit is a formula of degree 7 in its input bits, and the linear steps cannot raise that. Degree multiplies round by round, up to 127, the maximum for a 128-bit cipher.</p><span class="m">deg ≤ min(7ʳ, 127)
+7, 49, 127, 127, …</span></div>
+  </div>
+  <div class="grow">
+    <div><h3>The minimum four-round trail</h3><p style="font-size:15px;margin-top:4px">1 + 4 + 16 + 4 = 25 active S-boxes. One byte, then one column, then the whole state, then one column again.</p>
+      <div class="trl" id="trl" style="margin-top:14px"></div>
+      <label for="fr" class="note" style="display:block;margin-top:22px">Rounds: <b id="fro"></b></label><input type="range" class="plain" id="fr" min="1" max="10" step="1" value="4">
+      <div class="mets" aria-live="polite" aria-atomic="true"><div><b id="f1"></b>active S-boxes, at least</div><div><b id="f2"></b>best single trail, at most</div><div><b id="f3"></b>algebraic degree, at most</div><div><b id="f4"></b>bits differing, your string</div></div></div>
+    <div><h3>Minimum active S-boxes by round</h3><div class="ab" id="ab" role="img" aria-label="Minimum active S-boxes for 1 to 10 rounds: 1, 5, 9, 25, 26, 30, 34, 50, 51, 55"></div>
+      <p style="font-size:15px;margin-top:18px">The bits differing in your string stop at about 64 from round 2, because that is as different as two random blocks get. The bounds keep growing. Diffusion finishes early; the cost of attacking keeps rising, by a factor of 2¹⁵⁰ for every four rounds of the trail bound.</p>
+      <p style="font-size:15px">These bounds cover single trails. An attack can sum many trails with the same input and output difference, so designers also bound those sums. Integral, meet-in-the-middle and impossible-differential attacks follow no trail at all, which is why published attacks still reach 7 of the 10 rounds.</p></div>
+  </div>
+</section>
+
+<style>
+.diff{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px 40px;margin-top:22px;align-items:start}
+#sac{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
+.ramp{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--soft);margin-top:8px}.ramp i{flex:1;height:12px;border-radius:3px;background:linear-gradient(90deg,var(--blue),color-mix(in srgb,var(--bg),var(--soft) 45%),var(--red))}
+.chart{display:block;width:100%;height:300px;overflow:visible}.chart text{font:13px Archivo,sans-serif;fill:var(--soft)}.chart .lab{font-weight:600;fill:var(--ink)}
+.chart .g{stroke:var(--line);stroke-width:1}.chart .fl{stroke:var(--soft);stroke-dasharray:4 4;stroke-width:1.5}
+.s0{stroke:var(--blue)}.s1{stroke:var(--red)}.s2{stroke:var(--teal)}.s3{stroke:var(--c4);stroke-dasharray:7 4}.chart path{fill:none;stroke-width:2.2}
+.chart circle.s0{fill:var(--blue)}.chart circle.s1{fill:var(--red)}.chart circle.s2{fill:var(--teal)}.chart circle.s3{fill:var(--c4)}
+.stat{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:12px}.stat div{font-size:14px;color:var(--soft)}.stat b{display:block;font-size:26px;font-stretch:112%;color:var(--ink);line-height:1.1}
+input[type=range].plain{width:100%;height:44px;accent-color:var(--red)}
+@media(max-width:900px){.diff{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="diffusion">
+  <div class="hd"><h2>The butterfly effect</h2><p class="sub">Flip any input bit, and every output bit should flip half the time. How many rounds pass before that holds everywhere?</p>
+  <div><p>Webster and Tavares made the idea of diffusion precise in 1985 with the strict avalanche criterion. It asks that flipping any single input bit should flip each output bit with probability exactly one half, no more and no less.</p><p>The heatmap tests this directly. Each row is one of the 128 input bits, each column an output bit, and each cell shows how often flipping that input flipped that output, over 64 random inputs. Blue cells have never flipped, which means that output does not yet depend on that input. Grey cells sit near one half: knowing that this input bit flipped then tells you nothing about whether this output bit flipped, just as if the output were random. Drag the round slider to watch the blue disappear. The chart beside it summarizes every round for all four ciphers. Since 64 samples is a small number, even a perfect cipher would show an average deviation of about 0.05, marked by the dashed line, so a curve that reaches the line has reached full avalanche.</p></div></div>
+  <div class="seg tabs" id="dtab"><label><input type="radio" name="d" value="aes" checked>AES-128</label><label><input type="radio" name="d" value="chacha">ChaCha20</label><label><input type="radio" name="d" value="ascon">Ascon</label><label><input type="radio" name="d" value="keccak">Keccak</label></div>
+  <div class="diff">
+    <div><canvas id="sac" width="128" height="128" aria-label="Avalanche probability heatmap"></canvas><div class="ramp"><span>P = 0</span><i></i><span>P = 1, grey in the middle is ½</span></div>
+      <label for="dr" class="note" style="display:block;margin-top:12px">Round <b id="drl"></b></label><input type="range" class="plain" id="dr" min="0" max="10" value="1">
+      <div class="stat"><div><b id="dv1">…</b>mean |P − ½|</div><div><b id="dv2">…</b>bit pairs connected</div><div><b id="dv3">…</b>worst cell</div></div></div>
+    <div><svg class="chart" id="dchart" role="img" aria-label="Mean distance from ideal avalanche per round, four primitives"></svg><p class="note" id="wstat" style="margin-top:8px">Measuring in a background thread…</p></div>
+  </div>
+</section>
+
+<style>
+.probe{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px 40px;margin-top:22px;align-items:start}
+.field .chart text{fill:#dfe5ff}.field .chart .lab{fill:#fff}.field .chart .g{stroke:#fff3}.field .chart .fl{stroke:#fff}
+.field .s0{stroke:#9fb8ff}.field .s1{stroke:#ffab94}.field .s2{stroke:#7fe0c9}.field .s3{stroke:#fff}.field .chart circle.s0{fill:#9fb8ff}.field .chart circle.s1{fill:#ffab94}.field .chart circle.s2{fill:#7fe0c9}.field .chart circle.s3{fill:#fff}
+@media(max-width:900px){.probe{grid-template-columns:minmax(0,1fr)}}@media(max-width:640px){#probe thead{display:none}#probe tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;padding:12px 0;border-top:1px solid var(--line)}#probe td{border:0;padding:0}#probe td:first-child{grid-column:1/-1;font-weight:600}#probe td:last-child{grid-column:1/-1}#probe td:not(:first-child)::before{content:attr(data-l);display:block;font-size:13px;color:var(--soft)}}
+</style>
+<section class="band" id="probe">
+  <div class="hd"><h2>Spot the difference</h2><p class="sub">If a model can learn to tell a cipher from noise, the cipher has left a trace. For the first few rounds, it can.</p>
+  <div><p>In 2019 Aron Gohr showed that a neural network could learn to recognize the output of a cipher with some of its rounds removed, and that it did better than the statistical tests cryptographers had relied on. His subject was a small block cipher called Speck. This figure repeats the idea in its simplest form. A logistic regression, a model with one weight per bit, is shown thousands of output differences from the cipher and thousands of random strings, and learns to tell them apart.</p><p>Its accuracy measures how much simple structure survives each round: above 50% it has found something, and at 50% it is guessing. A model this simple can only notice individual biased bits, which is also how researchers probe the inside of language models, by fitting a linear model to their activations. Published attacks reach further than this probe because they reason across many rounds at once, yet they still fall well short of the full ciphers.</p></div></div>
+  <div class="probe">
+    <div><svg class="chart" id="pchart" role="img" aria-label="Probe accuracy per round for four primitives"></svg></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Primitive</th><th>Rounds</th><th>Probe above 60%</th><th>Full avalanche</th><th>Best published key recovery</th></tr></thead><tbody id="ptab"></tbody></table>
+    <p class="note" style="margin-top:12px">Measured here with a fixed key and seed. Attack figures are from the literature cited below. Keccak-f is keyless in SHA-3, so it has no key to recover.</p></div>
+  </div>
+</section>
+
+<style>
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 22px;margin-top:28px}.modes figure{margin:0}
+.modes canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:10px;color:light-dark(#12298a,#a9bcff);background:light-dark(#fff,#0d1020);box-shadow:0 0 0 1.5px var(--line)}
+#pad{touch-action:none;cursor:crosshair;box-shadow:0 0 0 2.5px var(--red)!important}
+.modes b{font-size:18px;font-stretch:108%;display:block}.modes figcaption{font-size:15px;line-height:1.45;margin-top:8px}.modes output{display:block;color:var(--ink);font-weight:600;margin-top:6px}
+.modes .btn{margin:10px 8px 0 0;padding-inline:14px}
+@media(max-width:900px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="modes">
+  <div class="hd"><h2>The penguin problem</h2><p class="sub">A flawless cipher can still leak a picture if every block is encrypted the same way. The mode matters as much as the cipher.</p>
+  <div><p>A strong cipher is only half of a secure system. AES encrypts exactly 16 bytes at a time, so longer data has to be split into blocks, and the rule for combining them is called a mode of operation. The simplest mode, ECB, encrypts every block on its own. Identical blocks therefore always produce identical ciphertext, and any repetition in the data survives encryption.</p><p>Draw something in the first square to see the effect. The picture is encrypted three times under the same key, in blocks of 4 × 4 pixels. In ECB the outline stays clearly visible, which makes ECB behave like an embedding in one respect: equal inputs map to equal points. CBC and CTR combine each block with something that changes from block to block, and the picture disappears. This is why modern modes feed a fresh random value or counter into every message.</p></div></div>
+  <div class="modes">
+    <figure><canvas id="pad" width="160" height="160" aria-label="Drawing pad"></canvas><figcaption><b>Your drawing</b>1,600 blocks of 16 pixels.<output id="n0"></output><button class="btn" id="undo">Undo</button><button class="btn" id="clear">Clear</button></figcaption></figure>
+    <figure><canvas id="c1" width="160" height="160" role="img" aria-label="ECB encryption, outline visible"></canvas><figcaption><b>ECB</b>E(P) per block. Equality is preserved, so the picture shows through.<output id="n1"></output></figcaption></figure>
+    <figure><canvas id="c2" width="160" height="160" role="img" aria-label="CBC encryption, noise"></canvas><figcaption><b>CBC</b>Cᵢ = E(Pᵢ ⊕ Cᵢ₋₁). The public previous block still breaks every repeat.<output id="n2"></output></figcaption></figure>
+    <figure><canvas id="c3" width="160" height="160" role="img" aria-label="CTR encryption, noise"></canvas><figcaption><b>CTR, inside GCM</b>Cᵢ = Pᵢ ⊕ E(nonce ‖ i). Nothing is chained, so a repeated nonce leaks P ⊕ P′.<output id="n3"></output></figcaption></figure>
+  </div>
+</section>
+
+<style>
+.llm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px 44px;margin-top:26px;align-items:start}
+.pb{display:grid;gap:9px;margin-top:14px}.pb div{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 7.6em;gap:10px;align-items:center;font-size:14px}
+.pb .t{position:relative;height:16px;background:var(--wash);border-radius:3px}.pb .t i{position:absolute;inset:0 auto 0 0;border-radius:3px}.pb .t u{position:absolute;top:-4px;bottom:-4px;width:2.5px;background:var(--ink)}
+.pb .n{font-family:var(--mono);font-size:13px;text-align:right}
+.g0{background:var(--blue);fill:var(--blue)}.g1{background:var(--red);fill:var(--red)}.g2{background:var(--teal);fill:var(--teal)}.g3{background:var(--c4);fill:var(--c4)}
+#lmap{display:block;width:100%;height:clamp(380px,44vw,500px);background:var(--wash);border-radius:14px}#lmap text{font:600 12.5px Archivo,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--wash);stroke-width:4px}
+#lmap .you{fill:none;stroke:var(--ink);stroke-width:3}
+.lg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-top:10px}.lg span{display:inline-flex;gap:7px;align-items:center}.lg i{width:12px;height:12px;border-radius:50%;display:inline-block}
+textarea{width:100%;min-height:92px;font:15px/1.4 var(--mono);padding:10px 12px;border:1.5px solid var(--soft);border-radius:10px;background:var(--bg);resize:vertical}
+.sig{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px}.sig li{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px}.sig li span{color:var(--soft)}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ex button{min-height:40px;padding:6px 12px;border-radius:8px;border:1.5px solid var(--line);background:none;font-size:14px}
+.think{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 32px;margin-top:34px;border-top:1px solid var(--line);padding-top:22px}.think p{font-size:17px}
+@media(max-width:900px){.llm,.think{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="llm">
+  <div class="hd"><h2>Judging a letter by its envelope</h2><p class="sub">A language model can tell what kind of envelope it is holding. Can it read the letter inside? There is a precise answer, and it is no.</p>
+  <div><p>Could a large language model read encrypted text? There is a clean theoretical answer. A language model works by predicting the next token from the ones before it, and in 1982 Andrew Yao showed that being unpredictable in exactly this sense, to every efficient predictor, is equivalent to being indistinguishable from random. A secure cipher therefore guarantees that no model, however large, can predict its output better than chance. On ciphertext, a language model's loss is stuck at its maximum.</p><p>That does not make encrypted data invisible. Encryption hides the content of a message but leaves its packaging: the encoding it is stored in, its length, the headers some tools add, and the repetitions that weak modes such as ECB let through. When encrypted bytes have to travel as text, they are usually written in one of two encodings: hexadecimal, two characters from 0–9 and a–f per byte, or base64, which writes every three bytes as four characters from an alphabet of 64 letters, digits and symbols. Older ciphers, such as the Caesar shift, which moves every letter a fixed number of places along the alphabet, also leave the statistics of the language intact. The figures below explore these surface signals. They are an illustration built for this essay, not a measurement of what happens inside any real model.</p></div></div>
+  <div class="llm">
+    <div><h3>How predictable is each kind of text?</h3><p style="margin-top:6px;font-size:15px">An adaptive order-3 character model, the simplest next-token predictor, reads 30 samples of each kind. Bars show its bits per character; the black tick is the ceiling, log₂ of the symbols the kind uses. Ciphertext from a randomized mode stays at or above the ceiling because nothing in it is predictable.</p><div class="pb" id="pbars"></div></div>
+    <div><h3>A toy feature space of ciphertexts</h3><p style="margin-top:6px;font-size:15px">Sixteen surface features per sample (alphabet shares, length, letter statistics, decoded-byte statistics, block repeats, headers), standardized and projected onto two principal components. Each label sits at its family's centre.</p>
+      <svg id="lmap" role="img" aria-label="Map of 13 families of text and ciphertext"></svg>
+      <div class="lg"><span><i class="g0"></i>plaintext and encodings</span><span><i class="g1"></i>classical ciphers</span><span><i class="g2"></i>modern encryption</span><span><i class="g3"></i>hashes and random bytes</span></div>
+      <label for="lin" style="display:block;font-weight:600;margin-top:18px">Paste a string to place it on the map</label>
+      <textarea id="lin" spellcheck="false" autocomplete="off">U2FsdGVkX19dGw6wq0dhhh2K3RqMZ3o5mIxZ3e1sDJcGq8b8Yd6EwqgOS6T0eBTq</textarea>
+      <div class="ex" id="ex"></div>
+      <ul class="sig" id="sig"></ul></div>
+  </div>
+  <div class="think">
+    <div><h3>How the text is cut up</h3><p>Before a language model reads anything, a tokenizer splits the text into pieces learned from ordinary writing. English breaks into a few pieces per word, while hexadecimal and base64 shatter into many short, rare fragments. That alone tells the first layers of the model that it is looking at an encoded string, before it has worked out anything else.</p></div>
+    <div><h3>What interpretability research has found</h3><p>Researchers at Anthropic, studying a small transformer with sparse autoencoders, found features that respond to base64. As they gave the method more room, one such feature split into several, including one that fires specifically on base64 that encodes ordinary text. A model can plausibly tell encoded text from encrypted bytes in the same way, because only encoded text still has structure underneath.</p></div>
+    <div><h3>Recognition comes from memory</h3><p>When language models do decode simple ciphers, they appear to lean on familiarity. McCoy and colleagues found that GPT-4 decodes shift ciphers far better with a shift of 13, which appears more than 100 times as often online as a shift of 12, and better when the hidden sentence is a likely one. Modern ciphers offer nothing comparable to memorize.</p></div>
+  </div>
+</section>
+
+<style>
+.cards5{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 30px;margin-top:26px}.cards5 div{border-top:3px solid var(--ink);padding-top:12px}.cards5 p{font-size:17px;margin-top:6px}
+.cards5 div.tx{grid-column:span 2;border-top-color:var(--red)}
+@media(max-width:900px){.cards5{grid-template-columns:minmax(0,1fr)}.cards5 div.tx{grid-column:auto}}
+</style>
+<section class="band" id="llm-diff">
+  <div class="hd"><h2>Trust, but verify</h2><p class="sub">Can AI make encryption stronger? The strength comes from proofs. What machine learning brings is sharper tests.</p>
+  <div><p>It is a natural question, given how much AI is now used in engineering, but the answer is no, at least not in the way it might seem. The diffusion of a cipher like AES is reliable because it has been proven. The bound of 25 active S-boxes holds for every key and every input, and it was established with a few pages of mathematics rather than estimated from experiments. A component learned by a neural network comes with no guarantee like that, which is why standard ciphers are built only from parts whose properties can be proven.</p><p>Machine learning helps from the other side, as a way of testing. Gohr's networks were, in effect, unusually sensitive statistical tests, and they found patterns in reduced versions of Speck that earlier tests had missed. They made the measurement of diffusion more reliable, not the diffusion itself. A cipher earns trust when the strongest tests anyone can devise still find nothing after enough rounds.</p><p>The bounds themselves are now usually checked by solvers rather than by hand. In 2011 Mouha, Wang, Gu and Preneel showed how to express the counting of active S-boxes as a mixed-integer linear program, and solvers of this kind now verify the bounds of new designs too irregular to analyze on paper. Language models can help researchers as assistants, suggesting attack ideas and writing analysis code, but anything they contribute still has to be confirmed by mathematics and by running the code.</p><p>There is, however, a sense in which transformers have a diffusion of their own. Attention mixes information between tokens much as MixColumns mixes bytes within a column, and after a few layers every position can depend on every other. The aim is the opposite of a cipher's. Residual connections add each layer's input back to its output, so the original signal is never scrambled away, and training rewards keeping related inputs close together. A cipher wants every input bit to influence every output bit unpredictably; a transformer wants every token to influence the others in ways it can learn. That is why a linear probe finds meaningful features inside a language model, and nothing inside AES after the second round.</p></div></div>
+  </section>
+
+<style>
+.dm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:22px}.dm figure{margin:0}
+.dm canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:10px;color:light-dark(#12298a,#a9bcff);background:light-dark(#fff,#0d1020);box-shadow:0 0 0 1.5px var(--line)}
+.dm figcaption{font-size:15px;line-height:1.45;margin-top:8px}.dm figcaption .m{display:block;margin:2px 0 6px;font-size:13.5px;color:var(--soft)}.dm figcaption b{display:block;font-size:17px}.dm output{display:block;font-weight:600;margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 44px;margin-top:34px}.two p{font-size:17px;margin-top:12px}.two ul{margin:10px 0 0;padding-left:20px;display:grid;gap:12px;font-size:17px}.two .m{font-size:14px}
+@media(max-width:900px){.dm,.two{grid-template-columns:minmax(0,1fr)}.dm{max-width:420px}}
+</style>
+<section class="band" id="diffmodels">
+  <div class="hd"><h2>False friends</h2><p class="sub">Image generators and ciphers both turn data into noise. One throws the information away; the other keeps every bit of it, hidden.</p>
+  <div><p>The word diffusion turns up in two unrelated corners of computer science. Claude Shannon brought it into cryptography in 1949, to describe how a cipher should spread the statistical structure of a message across the whole ciphertext. Diffusion models, the image generators of recent years, borrow the word from physics instead. They are trained by taking real images and adding Gaussian noise in many small steps until nothing remains but static, and a neural network learns to run that process in reverse.</p><p>Both processes turn structured data into something that looks like noise, a little at a time. The difference lies in what happens to the information: a diffusion model's noise destroys it, while a cipher only hides it. The two ideas meet most directly in post-quantum cryptography. A scheme called Learning With Errors hides a message under a secret mask plus a small amount of noise, and it underlies ML-KEM, the key-exchange standard NIST published in 2024. Below, your drawing from the earlier section goes through one step of a diffusion process and through a small version of that encryption scheme, at the same noise level.</p></div></div>
+  <label for="nz" class="note" style="display:block;margin-top:22px">Noise level σ: <b id="nzo"></b></label><input type="range" class="plain" id="nz" min="0" max="3" step="0.05" value="0.8">
+  <div class="dm">
+    <figure><canvas id="d1" width="80" height="80" role="img" aria-label="Drawing after a diffusion forward step"></canvas><figcaption><b>Diffusion forward step</b><span class="m">x = (x₀ + σε) / √(1 + σ²)</span>The noise drowns the picture. Nothing can bring back this exact drawing; a model can only produce a plausible one.<output id="o1"></output></figcaption></figure>
+    <figure><canvas id="d2" width="80" height="80" role="img" aria-label="LWE ciphertext, uniform noise"></canvas><figcaption><b>LWE ciphertext</b><span class="m">b = ⟨a, s⟩ + e + m·⌊q/2⌋  mod q</span>The secret mask ⟨a, s⟩ makes every pixel look uniform at any noise level, including zero.<output id="o2"></output></figcaption></figure>
+    <figure><canvas id="d3" width="80" height="80" role="img" aria-label="LWE decrypted with the key"></canvas><figcaption><b>Decrypted with the key s</b><span class="m">b − ⟨a, s⟩ = e + m·⌊q/2⌋,  round to 0 or q/2</span>Small noise rounds away. Past q/4 it flips pixels: decryption errors.<output id="o3"></output></figcaption></figure>
+  </div>
+  <p class="note" style="margin-top:14px">Toy LWE: dimension 16, q = 3329, Gaussian noise with standard deviation σ·q/12, one bit per pixel. Real ML-KEM works over polynomials of degree 256 in module rank 2 to 4 with centered binomial noise; a dimension of 16 is not secure.</p>
+  <div class="two">
+    <div><h3>Where the two ideas meet</h3>
+      <p>Both are built from one simple step repeated on a schedule: rounds in a cipher, a noise schedule in a diffusion model. Both stop once the output matches a reference distribution, uniform random bits in one case and a standard Gaussian in the other.</p>
+      <p>The network inside a diffusion model is, in a sense, a distinguisher. It is trained to predict how much structure remains in a noisy image, and it succeeds for as long as some survives, just as the probe in this essay succeeds for the first few rounds. A cipher is designed so that nothing survives for such a model to learn.</p>
+      <p>In Learning With Errors, the noise does the job that the S-box does in AES. Set the slider to zero and decryption becomes exact, but the scheme also becomes linear, and sixteen samples are enough to recover the secret key by Gaussian elimination. It is the noise that makes the problem hard. And deterministic samplers such as DDIM turn a trained diffusion model into an invertible map between noise and images, a one-to-one correspondence much like a cipher's.</p></div>
+    <div><h3>Where they part</h3>
+      <p>A diffusion step adds fresh randomness and throws information away for good. In the forward process, <span class="m">x_t = √ᾱ_t·x₀ + √(1−ᾱ_t)·ε</span>, the original image <span class="m">x₀</span> fades out as <span class="m">ᾱ_t</span> shrinks. A cipher adds no randomness at all. It is a one-to-one map, and its security rests on the cost of computation rather than on lost information.</p>
+      <p>The two also treat nearby inputs in opposite ways. Under a diffusion process with shared noise, two similar images move closer together, ending up <span class="m">√ᾱ_t</span> times their original distance apart. Under AES, a one-bit difference grows to 64 bits. The learned map of a diffusion model is smooth, sending nearby noise to nearby images, while a cipher is made as far from smooth as possible.</p>
+      <p>Finally, they are reversed in different ways. A diffusion model runs backwards using what it learned from millions of examples, and starting from fresh noise it produces a new plausible image rather than any particular original. Decryption needs nothing but the key, and returns the exact message.</p></div>
+  </div>
+</section>
+
+<style>
+#compare table{margin-top:26px;font:16.5px/1.5 var(--serif)}#compare thead th,#compare tbody th{font-family:var(--sans)}#compare th,#compare td{padding:14px 26px 14px 0;border-top:1px solid #fff5}#compare thead th{font-size:19px;font-stretch:108%}#compare tbody th{width:20%;font-weight:600}
+.end{margin-top:30px;font:italic 400 clamp(22px,2.4vw,28px)/1.3 var(--serif);max-width:40ch}
+@media(max-width:640px){#compare thead{display:none}#compare tr{display:grid;padding-block:12px;border-top:1px solid #fff5}#compare th,#compare td{border:0;padding:4px 0;width:auto!important}#compare tbody th{font-size:18px}#compare td::before{content:attr(data-l);display:block;font-size:14px;opacity:.85}}
+footer{font-size:14px;color:var(--soft);padding-block:32px!important}footer p{max-width:100ch}footer a{color:var(--ink);text-underline-offset:3px}
+</style>
+<section class="band field edge" id="compare">
+  <div class="hd"><h2>Strange bedfellows</h2><p class="sub">Built from similar parts, tuned for opposite ends.</p><div><p>The comparison that runs through this essay fits in one table. Both kinds of internal representation are built from similar parts, layers of simple operations applied to long vectors, but they are tuned for opposite ends: one to preserve meaning, the other to destroy every trace of it for anyone without the key.</p></div></div>
+  <table><thead><tr><th></th><th>Cipher internal state</th><th>LLM latent space</th></tr></thead><tbody>
+  <tr><th>Optimized for</th><td data-l="Cipher state">Indistinguishability: no efficient test tells the keyed permutation from a random one.</td><td data-l="LLM latent space">Next-token loss. Useful geometry, where related contexts sit near each other, is a side effect.</td></tr>
+  <tr><th>Distance that matters</th><td data-l="Cipher state">Hamming. Any nonzero input difference should land near n/2, with binomial spread.</td><td data-l="LLM latent space">Cosine or inner product, which should track meaning.</td></tr>
+  <tr><th>Shape of the map</th><td data-l="Cipher state">A bijection on {0,1}ⁿ, n from 128 to 1600. Lossless and exactly invertible with the key.</td><td data-l="LLM latent space">Thousands of real coordinates per token. Many-to-one in principle, yet embeddings leak a lot: vec2text recovered 92% of 32-token inputs exactly.</td></tr>
+  <tr><th>Perturb one input bit</th><td data-l="Cipher state">About half of all state bits flip after two to four rounds.</td><td data-l="LLM latent space">Usually a small, smooth move. Adversarial examples are the exception that gets studied.</td></tr>
+  <tr><th>A linear probe finds</th><td data-l="Cipher state">Nothing after one to three rounds. A surviving bias is a linear-cryptanalysis attack.</td><td data-l="LLM latent space">Many features: syntax, entities, formats. Finding them is interpretability research.</td></tr>
+  <tr><th>Tracking a change through depth</th><td data-l="Cipher state">Differential cryptanalysis follows Δ through rounds and bounds its probability.</td><td data-l="LLM latent space">Activation patching and attribution follow an intervention through layers, a loose analogue.</td></tr>
+  <tr><th>Unplanned structure</th><td data-l="Cipher state">A flaw, possibly the start of a break.</td><td data-l="LLM latent space">Often a capability, and the thing interpretability looks for.</td></tr>
+  </tbody></table>
+  <p class="end">Encryption hides the content of a message and leaves its outline. Embeddings do the reverse: they keep the content, and should never be mistaken for encryption. Stored vectors deserve the same protection as the text they came from.</p>
+</section>
+<style>
+footer.band{color:var(--ink);padding-block:clamp(36px,5vw,64px)!important}.foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px 56px}
+.foot>div>p{font-size:16.5px}.refs{margin:12px 0 0;padding-left:1.6em;display:grid;gap:7px;font:14.5px/1.45 var(--sans);color:var(--soft)}.refs li::marker{color:var(--soft)}.refs a{color:var(--ink);text-underline-offset:3px}
+@media(max-width:900px){.foot{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+/* OLED theme: true black in every mode, slightly lifted panels for figures, cool white ink. */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#000;--ink:#EDEFF2;--soft:#A6AFBD;--line:#24282E;--wash:#0E1013;--field:#000;--deep:#000;--blue:#5b82f5;--red:#e8583a;--teal:#1fa389;--c4:#c3c8e6}
+.field{color:var(--ink)}.hero::before,.edge::before{display:none}.field :focus-visible{outline-color:var(--red)}
+.byline,.field .note{color:var(--soft)}.crumb{color:var(--ink)!important}
+.win{background:var(--wash);box-shadow:0 0 0 1px var(--line)}.pick{background:var(--wash)}#map path{stroke:var(--wash)}
+.bars i{background:color-mix(in srgb,var(--ink) 22%,transparent)}.bars i.on{background:var(--ink)}.bars::after{border-top-color:var(--ink);opacity:.45}
+#dot::after{box-shadow:0 0 0 2px var(--field)}.scrub:focus-within{outline-color:var(--red)}
+.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}#newkey{color:var(--ink)!important}
+.field .seg label:has(:checked){background:var(--ink);color:var(--bg)}
+#compare th,#compare td,#compare tr{border-color:var(--line)!important}
+.modes canvas,.dm canvas{background:var(--wash)}
+.sv,#lmap,.fx div,.mets div{box-shadow:0 0 0 1px var(--line)}
+</style>
+<footer class="band" id="refs"><div class="foot"><div><h3>Method</h3><p style="margin-top:10px">All five ciphers run in your browser and were checked against OpenSSL (AES-128, ChaCha20, AES-GCM, ChaCha20-Poly1305), Python's SHA3-256 and the Ascon reference permutation. Maps use classical MDS on Hamming distance over the full state, stretched to fit. Messages enter ChaCha20 in the counter and nonce words, Ascon as the Ascon-AEAD128 nonce, and Keccak as one SHA3-256 block. Avalanche uses 64 random contexts per input bit; distinguishers use 3,000 examples per class; ChaCha20 and Keccak sample 256 output bits. ChaCha20's map shows the internal permutation before the feed-forward. Sample messages and corpus sentences are invented. The S-box section rebuilds every entry from GF(2⁸) inversion and the affine map, and the decryption table runs the real inverse steps. The LWE demo is a toy of dimension 16. The code is for learning, not for protecting data.</p></div>
+<div><h3>References</h3><ol class="refs"><li>C. E. Shannon, &quot;Communication Theory of Secrecy Systems,&quot; Bell System Technical Journal, 1949.</li><li>A. C. Yao, &quot;Theory and Applications of Trapdoor Functions,&quot; FOCS 1982.</li><li>NIST, FIPS 197, Advanced Encryption Standard (AES). <a href="https://csrc.nist.gov/pubs/fips/197/final">Link</a></li><li>Y. Nir and A. Langley, RFC 8439, ChaCha20 and Poly1305 for IETF Protocols, 2018. <a href="https://www.rfc-editor.org/rfc/rfc8439">Link</a></li><li>NIST, SP 800-232, Ascon-Based Lightweight Cryptography Standards, 2025. <a href="https://csrc.nist.gov/pubs/sp/800/232/final">Link</a></li><li>NIST, FIPS 202, SHA-3 Standard, 2015. <a href="https://csrc.nist.gov/pubs/fips/202/final">Link</a></li><li>NIST, SP 800-38D, Galois/Counter Mode (GCM). <a href="https://csrc.nist.gov/pubs/sp/800/38/d/final">Link</a></li><li>NIST, FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard, 2024. <a href="https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.203.pdf">Link</a></li><li>O. Regev, &quot;On Lattices, Learning with Errors, Random Linear Codes, and Cryptography,&quot; STOC 2005.</li><li>A. Popov, RFC 7465, Prohibiting RC4 Cipher Suites, 2015. <a href="https://www.rfc-editor.org/rfc/rfc7465">Link</a></li><li>I. Mantin and A. Shamir, &quot;A Practical Attack on Broadcast RC4,&quot; FSE 2001. <a href="https://link.springer.com/chapter/10.1007/3-540-45473-X_13">Link</a></li><li>E. Biham and A. Shamir, &quot;Differential Cryptanalysis of DES-like Cryptosystems,&quot; CRYPTO 1990; Journal of Cryptology, 1991.</li><li>M. Matsui, &quot;Linear Cryptanalysis Method for DES Cipher,&quot; EUROCRYPT 1993.</li><li>A. F. Webster and S. E. Tavares, &quot;On the Design of S-Boxes,&quot; CRYPTO 1985.</li><li>H. Lipmaa and S. Moriai, &quot;Efficient Algorithms for Computing Differential Properties of Addition,&quot; FSE 2001.</li><li>P. Derbez, P.-A. Fouque and J. Jean, improved key recovery on 7-round AES, IACR ePrint 2012/477. <a href="https://eprint.iacr.org/2012/477">Link</a></li><li>M. Nasr and N. Carlini, &quot;Cryptanalysis of 7-Round AES via the Algebraic Structure of its S-box,&quot; Anthropic. <a href="https://www-cdn.anthropic.com/c88771e1bf5ee8885349eed05e5484c0e5f7e02b/aes_mobius_bridge.pdf">Link</a></li><li>Key recovery on 7- and 7.5-round ChaCha, IACR ePrint 2026/1837. <a href="https://eprint.iacr.org/2026/1837.pdf">Link</a></li><li>Xu et al., 7-round ChaCha key recovery, IACR ToSC 2024(2). <a href="https://doi.org/10.46586/tosc.v2024.i2.166-189">Link</a></li><li>Key recovery on 7-round Ascon initialization, IACR. <a href="https://www.iacr.org/news/item/25912">Link</a></li><li>A. Gohr, &quot;Improving Attacks on Round-Reduced Speck32/64 Using Deep Learning,&quot; CRYPTO 2019. <a href="https://eprint.iacr.org/2019/037">Link</a></li><li>N. Mouha, Q. Wang, D. Gu and B. Preneel, &quot;Differential and Linear Cryptanalysis Using Mixed-Integer Linear Programming,&quot; Inscrypt 2011. <a href="https://lirias.kuleuven.be/retrieve/333686">Link</a></li><li>T. Bricken et al., &quot;Towards Monosemanticity,&quot; Transformer Circuits, 2023. <a href="https://transformer-circuits.pub/2023/monosemantic-features/">Link</a></li><li>R. T. McCoy et al., &quot;Embers of Autoregression,&quot; PNAS, 2024. <a href="https://doi.org/10.1073/pnas.2322420121">Link</a></li><li>J. X. Morris et al., &quot;Text Embeddings Reveal (Almost) As Much As Text,&quot; EMNLP 2023. <a href="https://arxiv.org/abs/2310.06816">Link</a></li><li>J. Sohl-Dickstein et al., &quot;Deep Unsupervised Learning using Nonequilibrium Thermodynamics,&quot; ICML 2015. <a href="https://arxiv.org/abs/1503.03585">Link</a></li><li>J. Ho, A. Jain and P. Abbeel, &quot;Denoising Diffusion Probabilistic Models,&quot; NeurIPS 2020. <a href="https://arxiv.org/abs/2006.11239">Link</a></li><li>J. Song, C. Meng and S. Ermon, &quot;Denoising Diffusion Implicit Models,&quot; ICLR 2021. <a href="https://arxiv.org/abs/2010.02502">Link</a></li></ol></div></div></footer>
+<script id="lib">
+/* ===== shared bit helpers ===== */
+const popc = x => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24; };
+const hex = v => v.toString(16).padStart(2, '0');
+let RH = 0, RL = 0; /* result of a 64-bit rotation held as two 32-bit halves */
+function rotl(h, l, n) { n &= 63; if (n >= 32) { const t = h; h = l; l = t; n -= 32; } if (!n) { RH = h >>> 0; RL = l >>> 0; return; } RH = ((h << n) | (l >>> (32 - n))) >>> 0; RL = ((l << n) | (h >>> (32 - n))) >>> 0; }
+const le32 = (b, i) => (b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24) >>> 0;
+const pack = b => { const w = new Uint32Array(b.length >> 2); for (let i = 0; i < w.length; i++) w[i] = le32(b, 4 * i); return w; };
+
+/* ===== AES-128, FIPS 197 ===== */
+const SB = new Uint8Array(256), IS = new Uint8Array(256);
+const x2 = a => ((a << 1) ^ (a & 128 ? 0x11b : 0)) & 255;
+{ let p = 1, q = 1;
+  do { p = p ^ x2(p);
+    q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255; if (q & 128) q ^= 9;
+    const r = n => ((q << n) | (q >> (8 - n))) & 255;
+    SB[p] = q ^ r(1) ^ r(2) ^ r(3) ^ r(4) ^ 99;
+  } while (p !== 1);
+  SB[0] = 99; SB.forEach((v, i) => IS[v] = i); }
+function expand(key) {
+  const w = new Uint8Array(176); w.set(key); let rc = 1;
+  for (let i = 16; i < 176; i += 4) {
+    let t = [w[i - 4], w[i - 3], w[i - 2], w[i - 1]];
+    if (i % 16 === 0) { t = [SB[t[1]] ^ rc, SB[t[2]], SB[t[3]], SB[t[0]]]; rc = x2(rc); }
+    for (let j = 0; j < 4; j++) w[i + j] = w[i - 16 + j] ^ t[j];
+  }
+  return w;
+}
+const AES = {
+  sb: s => { for (let i = 0; i < 16; i++) s[i] = SB[s[i]]; },
+  sr: s => { const t = s.slice(); for (let i = 0; i < 16; i++) s[i] = t[(i + 4 * (i % 4)) % 16]; },
+  mc: s => { for (let c = 0; c < 16; c += 4) { const a = s[c], b = s[c + 1], d = s[c + 2], e = s[c + 3], x = a ^ b ^ d ^ e;
+    s[c] = a ^ x ^ x2(a ^ b); s[c + 1] = b ^ x ^ x2(b ^ d); s[c + 2] = d ^ x ^ x2(d ^ e); s[c + 3] = e ^ x ^ x2(e ^ a); } },
+  ark: (s, w, r) => { for (let i = 0; i < 16; i++) s[i] ^= w[16 * r + i]; }
+};
+function encrypt(block, w) { const s = Uint8Array.from(block); AES.ark(s, w, 0);
+  for (let r = 1; r <= 10; r++) { AES.sb(s); AES.sr(s); if (r < 10) AES.mc(s); AES.ark(s, w, r); } return s; }
+
+/* ===== ChaCha20, RFC 8439 ===== */
+const CC = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574];
+const QRS = [[0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15], [0, 5, 10, 15], [1, 6, 11, 12], [2, 7, 8, 13], [3, 4, 9, 14]];
+const r32 = (v, n) => ((v << n) | (v >>> (32 - n))) >>> 0;
+function qr(x, [a, b, c, d]) {
+  x[a] = x[a] + x[b] >>> 0; x[d] = r32(x[d] ^ x[a], 16); x[c] = x[c] + x[d] >>> 0; x[b] = r32(x[b] ^ x[c], 12);
+  x[a] = x[a] + x[b] >>> 0; x[d] = r32(x[d] ^ x[a], 8); x[c] = x[c] + x[d] >>> 0; x[b] = r32(x[b] ^ x[c], 7);
+}
+function chachaInit(key, ctr, nonce) { const x = new Uint32Array(16); x.set(CC); for (let i = 0; i < 8; i++) x[4 + i] = le32(key, 4 * i);
+  x[12] = ctr >>> 0; for (let i = 0; i < 3; i++) x[13 + i] = le32(nonce, 4 * i); return x; }
+const chachaRound = (x, r) => { const o = r % 2 ? 0 : 4; for (let k = 0; k < 4; k++) qr(x, QRS[o + k]); };
+function chachaBlock(key, ctr, nonce) { const x0 = chachaInit(key, ctr, nonce), x = x0.slice(); for (let r = 1; r <= 20; r++) chachaRound(x, r);
+  const o = new Uint8Array(64); for (let i = 0; i < 16; i++) { const v = x[i] + x0[i] >>> 0; o[4 * i] = v; o[4 * i + 1] = v >>> 8; o[4 * i + 2] = v >>> 16; o[4 * i + 3] = v >>> 24; } return o; }
+function chacha20(key, ctr, nonce, data) { const o = new Uint8Array(data.length);
+  for (let i = 0; i < data.length; i += 64) { const k = chachaBlock(key, ctr + i / 64, nonce); for (let j = 0; j < 64 && i + j < data.length; j++) o[i + j] = data[i + j] ^ k[j]; } return o; }
+
+/* ===== Ascon permutation (SP 800-232). Word k: high half at 2k, low half at 2k+1 ===== */
+const AROT = [[19, 28], [61, 39], [1, 6], [10, 17], [7, 41]];
+const ASC = {
+  pc: (s, i) => { s[5] = (s[5] ^ (((0xf - i) << 4) | i)) >>> 0; },
+  ps: s => { for (let h = 0; h < 2; h++) { let x0 = s[h], x1 = s[2 + h], x2 = s[4 + h], x3 = s[6 + h], x4 = s[8 + h];
+    x0 ^= x4; x4 ^= x3; x2 ^= x1; const t0 = ~x0 & x1, t1 = ~x1 & x2, t2 = ~x2 & x3, t3 = ~x3 & x4, t4 = ~x4 & x0;
+    x0 ^= t1; x1 ^= t2; x2 ^= t3; x3 ^= t4; x4 ^= t0; x1 ^= x0; x0 ^= x4; x3 ^= x2; x2 = ~x2;
+    s[h] = x0 >>> 0; s[2 + h] = x1 >>> 0; s[4 + h] = x2 >>> 0; s[6 + h] = x3 >>> 0; s[8 + h] = x4 >>> 0; } },
+  pl: s => { for (let k = 0; k < 5; k++) { const h = s[2 * k], l = s[2 * k + 1], [a, b] = AROT[k];
+    rotl(h, l, 64 - a); const ah = RH, al = RL; rotl(h, l, 64 - b); s[2 * k] = (h ^ ah ^ RH) >>> 0; s[2 * k + 1] = (l ^ al ^ RL) >>> 0; } }
+};
+const ASBOX = [4, 11, 31, 20, 26, 21, 9, 2, 27, 5, 8, 18, 29, 3, 6, 28, 30, 19, 7, 14, 0, 13, 17, 24, 16, 12, 1, 25, 22, 10, 15, 23];
+
+/* ===== Keccak-f[1600], FIPS 202. Lane x+5y: high half at 2i, low half at 2i+1 ===== */
+const KR = new Uint8Array(25), KC = [];
+{ let x = 1, y = 0; for (let t = 0; t < 24; t++) { KR[x + 5 * y] = ((t + 1) * (t + 2) / 2) % 64; [x, y] = [y, (2 * x + 3 * y) % 5]; }
+  let R = 1; const bit = () => { const o = R & 1; R <<= 1; if (R & 0x100) R ^= 0x171; return o; };
+  for (let i = 0; i < 24; i++) { let h = 0, l = 0; for (let j = 0; j < 7; j++) if (bit()) { const p = (1 << j) - 1; if (p < 32) l |= 1 << p; else h |= 1 << (p - 32); } KC.push([h >>> 0, l >>> 0]); } }
+const KEC = {
+  theta: s => { const C = new Uint32Array(10);
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) { C[2 * x] ^= s[2 * (x + 5 * y)]; C[2 * x + 1] ^= s[2 * (x + 5 * y) + 1]; }
+    for (let x = 0; x < 5; x++) { const a = (x + 4) % 5, b = (x + 1) % 5; rotl(C[2 * b], C[2 * b + 1], 1); const dh = C[2 * a] ^ RH, dl = C[2 * a + 1] ^ RL;
+      for (let y = 0; y < 5; y++) { s[2 * (x + 5 * y)] ^= dh; s[2 * (x + 5 * y) + 1] ^= dl; } } },
+  rho: s => { for (let i = 0; i < 25; i++) { rotl(s[2 * i], s[2 * i + 1], KR[i]); s[2 * i] = RH; s[2 * i + 1] = RL; } },
+  pi: s => { const B = s.slice(); for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) { const d = y + 5 * ((2 * x + 3 * y) % 5); s[2 * d] = B[2 * (x + 5 * y)]; s[2 * d + 1] = B[2 * (x + 5 * y) + 1]; } },
+  chi: s => { for (let y = 0; y < 5; y++) { const B = s.slice(10 * y, 10 * y + 10);
+    for (let x = 0; x < 5; x++) { const a = 2 * ((x + 1) % 5), b = 2 * ((x + 2) % 5); s[10 * y + 2 * x] = (B[2 * x] ^ (~B[a] & B[b])) >>> 0; s[10 * y + 2 * x + 1] = (B[2 * x + 1] ^ (~B[a + 1] & B[b + 1])) >>> 0; } } },
+  iota: (s, i) => { s[0] = (s[0] ^ KC[i][0]) >>> 0; s[1] = (s[1] ^ KC[i][1]) >>> 0; }
+};
+const keccakF = s => { for (let i = 0; i < 24; i++) { KEC.theta(s); KEC.rho(s); KEC.pi(s); KEC.chi(s); KEC.iota(s, i); } };
+function absorbByte(s, b, v) { const lane = b >> 3, k = b & 7; if (k < 4) s[2 * lane + 1] ^= v << (8 * k); else s[2 * lane] ^= v << (8 * (k - 4)); s[2 * lane] >>>= 0; s[2 * lane + 1] >>>= 0; }
+const laneByte = (s, b) => { const lane = b >> 3, k = b & 7; return (k < 4 ? s[2 * lane + 1] >>> (8 * k) : s[2 * lane] >>> (8 * (k - 4))) & 255; };
+function sha3(msg) { const s = new Uint32Array(50), m = [...msg, 6]; while (m.length % 136) m.push(0); m[m.length - 1] |= 0x80;
+  for (let o = 0; o < m.length; o += 136) { for (let b = 0; b < 136; b++) absorbByte(s, b, m[o + b]); keccakF(s); }
+  return Uint8Array.from({ length: 32 }, (_, b) => laneByte(s, b)); }
+const CHI = Array.from({ length: 32 }, (_, v) => { let o = 0; for (let x = 0; x < 5; x++) { const a = v >> x & 1, b = v >> ((x + 1) % 5) & 1, c = v >> ((x + 2) % 5) & 1; o |= (a ^ (~b & c & 1)) << x; } return o; });
+
+/* ===== RC4 ===== */
+function rc4(key, n) { const S = Uint8Array.from({ length: 256 }, (_, i) => i); let j = 0;
+  for (let i = 0; i < 256; i++) { j = (j + S[i] + key[i % key.length]) & 255; const t = S[i]; S[i] = S[j]; S[j] = t; }
+  const o = new Uint8Array(n); let i = 0; j = 0;
+  for (let k = 0; k < n; k++) { i = (i + 1) & 255; j = (j + S[i]) & 255; const t = S[i]; S[i] = S[j]; S[j] = t; o[k] = S[(S[i] + S[j]) & 255]; } return o; }
+
+/* ===== AES-GCM (SP 800-38D) and ChaCha20-Poly1305 (RFC 8439), empty associated data ===== */
+function gmul(X, Y) { const Z = [0, 0, 0, 0], V = [0, 1, 2, 3].map(k => (Y[4 * k] << 24 | Y[4 * k + 1] << 16 | Y[4 * k + 2] << 8 | Y[4 * k + 3]) >>> 0);
+  for (let i = 0; i < 128; i++) { if (X[i >> 3] >> (7 - (i & 7)) & 1) for (let k = 0; k < 4; k++) Z[k] ^= V[k];
+    const lsb = V[3] & 1; for (let k = 3; k > 0; k--) V[k] = (V[k] >>> 1 | V[k - 1] << 31) >>> 0; V[0] >>>= 1; if (lsb) V[0] = (V[0] ^ 0xe1000000) >>> 0; }
+  return Uint8Array.from({ length: 16 }, (_, i) => Z[i >> 2] >>> (24 - 8 * (i & 3)) & 255); }
+function gcm(key, iv, pt) { const w = expand(key), H = encrypt(new Uint8Array(16), w), J = new Uint8Array(16); J.set(iv); J[15] = 1;
+  const ct = new Uint8Array(pt.length), cb = J.slice();
+  for (let i = 0; i < pt.length; i += 16) { for (let k = 15; k >= 12; k--) if (++cb[k] & 255) break; else cb[k] = 0; const ks = encrypt(cb, w); for (let j = 0; j < 16 && i + j < pt.length; j++) ct[i + j] = pt[i + j] ^ ks[j]; }
+  let Y = new Uint8Array(16); const blk = b => { Y = gmul(Y.map((v, i) => v ^ b[i]), H); };
+  for (let i = 0; i < ct.length; i += 16) { const b = new Uint8Array(16); b.set(ct.subarray(i, i + 16)); blk(b); }
+  const L = new Uint8Array(16), bits = ct.length * 8; L[12] = bits >>> 24; L[13] = bits >>> 16; L[14] = bits >>> 8; L[15] = bits; blk(L);
+  const T = encrypt(J, w).map((v, i) => v ^ Y[i]), o = new Uint8Array(ct.length + 16); o.set(ct); o.set(T, ct.length); return o; }
+const leN = b => b.reduceRight((n, v) => (n << 8n) | BigInt(v), 0n);
+function poly1305(key, m) { const r = leN(key.subarray(0, 16)) & 0x0ffffffc0ffffffc0ffffffc0fffffffn, s = leN(key.subarray(16)), p = (1n << 130n) - 5n; let a = 0n;
+  for (let i = 0; i < m.length; i += 16) { const c = m.subarray(i, i + 16); a = (a + leN(c) + (1n << BigInt(8 * c.length))) * r % p; }
+  a = (a + s) & ((1n << 128n) - 1n); return Uint8Array.from({ length: 16 }, (_, i) => Number(a >> BigInt(8 * i) & 255n)); }
+function chachaPoly(key, nonce, pt) { const ct = chacha20(key, 1, nonce, pt), pk = chachaBlock(key, 0, nonce).subarray(0, 32);
+  const pad = ct.length + (16 - ct.length % 16) % 16, m = new Uint8Array(pad + 16); m.set(ct); m[pad + 8] = ct.length; m[pad + 9] = ct.length >>> 8;
+  const o = new Uint8Array(ct.length + 16); o.set(ct); o.set(poly1305(pk, m), ct.length); return o; }
+
+/* ===== 96 sample messages of three kinds, always the same ones ===== */
+let seed = 7; const rnd = n => (seed = (seed * 48271) % 2147483647) % n;
+const pick = a => a[rnd(a.length)], DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const make = [
+  () => `pay ${pick(['Ana', 'Ben', 'Eli', 'Ida', 'Kai', 'Leo', 'Mia', 'Sam'])} $${String(rnd(9000) + 100).padStart(4, '0')}.${String(rnd(100)).padStart(2, '0')}`,
+  () => `meet ${pick(DAYS)} ${1 + rnd(9)}:${pick(['00', '15', '30', '45'])} pm`,
+  () => `rain ${pick(DAYS)} ${10 + rnd(40)}mm ${1 + rnd(9)}C`];
+const MSG = make.flatMap((f, k) => { const s = new Set(); while (s.size < 32) s.add(f()); return [...s].map(t => ({ t, k })); });
+const bytes = t => Uint8Array.from(t, c => c.charCodeAt(0) & 255);
+
+/* ===== the four permutations as one interface: start(msg) -> state, steps[] apply in order, words(state) -> 32-bit words ===== */
+function makeCiphers(key) {
+  const w = expand(key), k32 = Uint8Array.from({ length: 32 }, (_, i) => key[i % 16] ^ (i < 16 ? 0 : 0x5a)), nonce = Uint8Array.from([9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 1, 2]);
+  const aesSteps = [{ r: 1, n: 'AddRoundKey', id: 'ark0', f: s => AES.ark(s, w, 0) }];
+  for (let r = 1; r <= 10; r++) { aesSteps.push({ r, n: 'SubBytes', id: 'sb', f: AES.sb }, { r, n: 'ShiftRows', id: 'sr', f: AES.sr });
+    if (r < 10) aesSteps.push({ r, n: 'MixColumns', id: 'mc', f: AES.mc }); aesSteps.push({ r, n: 'AddRoundKey', id: 'ark', f: s => AES.ark(s, w, r) }); }
+  const chaSteps = []; for (let r = 1; r <= 20; r++) for (let k = 0; k < 4; k++) { const q = QRS[(r % 2 ? 0 : 4) + k]; chaSteps.push({ r, n: `${r % 2 ? 'Column' : 'Diagonal'} quarter-round ${k + 1}`, id: r % 2 ? 'col' : 'diag', q, f: s => qr(s, q) }); }
+  const ascSteps = []; for (let r = 1; r <= 12; r++) ascSteps.push({ r, n: 'Constant addition p_C', id: 'pc', f: s => ASC.pc(s, r - 1) }, { r, n: 'Substitution layer p_S', id: 'ps', f: ASC.ps }, { r, n: 'Linear layer p_L', id: 'pl', f: ASC.pl });
+  const kecSteps = []; for (let r = 1; r <= 24; r++) kecSteps.push(...['theta', 'rho', 'pi', 'chi'].map(id => ({ r, n: { theta: 'θ (theta)', rho: 'ρ (rho)', pi: 'π (pi)', chi: 'χ (chi)' }[id], id, f: KEC[id] })), { r, n: 'ι (iota)', id: 'iota', f: s => KEC.iota(s, r - 1) });
+  const ascKey = pack(key);
+  return {
+    aes: { name: 'AES-128', bits: 128, R: 10, slot: 'the plaintext block', steps: aesSteps,
+      start: m => Uint8Array.from(m), words: s => pack(s) },
+    chacha: { name: 'ChaCha20', bits: 512, R: 20, slot: 'the counter and nonce words', steps: chaSteps,
+      start: m => { const x = chachaInit(k32, 0, nonce); for (let i = 0; i < 4; i++) x[12 + i] = le32(m, 4 * i); return x; }, words: s => s },
+    ascon: { name: 'Ascon', bits: 320, R: 12, slot: 'the nonce words x₃ and x₄', steps: ascSteps,
+      start: m => { const s = new Uint32Array(10), n = pack(m); s[0] = 0x00001000; s[1] = 0x808c0001;
+        s[2] = ascKey[1]; s[3] = ascKey[0]; s[4] = ascKey[3]; s[5] = ascKey[2]; s[6] = n[1]; s[7] = n[0]; s[8] = n[3]; s[9] = n[2]; return s; }, words: s => s },
+    keccak: { name: 'Keccak-f[1600]', bits: 1600, R: 24, slot: 'the first rate block of SHA3-256', steps: kecSteps,
+      start: m => { const s = new Uint32Array(50); m.forEach((v, b) => absorbByte(s, b, v)); absorbByte(s, m.length, 6); absorbByte(s, 135, 0x80); return s; }, words: s => s }
+  };
+}
+/* snapshots of the state words after each whole round */
+function trace(c, m) { const s = c.start(m), out = [Uint32Array.from(c.words(s))]; let r = 1;
+  for (const st of c.steps) { if (st.r !== r) { out.push(Uint32Array.from(c.words(s))); r = st.r; } st.f(s); }
+  out.push(Uint32Array.from(c.words(s))); return out; }
+const ham = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) n += popc(a[i] ^ b[i]); return n; };
+const bitAt = (w, j) => w[j >>> 5] >>> (j & 31) & 1;
+/* ===== AES inverse steps and the two halves of the S-box ===== */
+const gmul8 = (a, b) => { let r = 0; while (b) { if (b & 1) r ^= a; a = x2(a); b >>= 1; } return r; };
+const GINV = new Uint8Array(256); for (let a = 1; a < 256; a++) for (let b = 1; b < 256; b++) if (gmul8(a, b) === 1) { GINV[a] = b; break; }
+const AFF = b => { const r = n => ((b << n) | (b >> (8 - n))) & 255; return b ^ r(1) ^ r(2) ^ r(3) ^ r(4); };
+const AESI = {
+  isb: s => { for (let i = 0; i < 16; i++) s[i] = IS[s[i]]; },
+  isr: s => { const t = s.slice(); for (let i = 0; i < 16; i++) s[(i + 4 * (i % 4)) % 16] = t[i]; },
+  imc: s => { for (let c = 0; c < 16; c += 4) { const a = s[c], b = s[c + 1], d = s[c + 2], e = s[c + 3];
+    s[c] = gmul8(a, 14) ^ gmul8(b, 11) ^ gmul8(d, 13) ^ gmul8(e, 9); s[c + 1] = gmul8(a, 9) ^ gmul8(b, 14) ^ gmul8(d, 11) ^ gmul8(e, 13);
+    s[c + 2] = gmul8(a, 13) ^ gmul8(b, 9) ^ gmul8(d, 14) ^ gmul8(e, 11); s[c + 3] = gmul8(a, 11) ^ gmul8(b, 13) ^ gmul8(d, 9) ^ gmul8(e, 14); } }
+};
+/* ===== analyses shared by the page: latent map, avalanche (SAC), linear probe, S-box tables ===== */
+/* classical MDS of Hamming distances = PCA of the bit vectors; aligned to the previous view */
+function mds(S, prev) {
+  const N = S.length, D = new Float64Array(N * N);
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) D[i * N + j] = D[j * N + i] = ham(S[i], S[j]);
+  const rm = new Float64Array(N); let gm = 0;
+  for (let i = 0; i < N; i++) { for (let j = 0; j < N; j++) rm[i] += D[i * N + j] / N; gm += rm[i] / N; }
+  const B = new Float64Array(N * N); for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) B[i * N + j] = -0.5 * (D[i * N + j] - rm[i] - rm[j] + gm);
+  const mul = v => { const o = new Float64Array(N); for (let i = 0; i < N; i++) { let a = 0; for (let j = 0; j < N; j++) a += B[i * N + j] * v[j]; o[i] = a; } return o; };
+  const unit = v => { let l = 0; for (const x of v) l += x * x; l = Math.sqrt(l) || 1; return v.map(x => x / l); };
+  let u = unit(Float64Array.from({ length: N }, (_, i) => Math.sin(i * 1.7 + 1))), v = unit(Float64Array.from({ length: N }, (_, i) => Math.cos(i * 2.3)));
+  for (let t = 0; t < 60; t++) { u = unit(mul(u)); v = mul(v); let d = 0; for (let i = 0; i < N; i++) d += v[i] * u[i]; v = unit(v.map((x, i) => x - d * u[i])); }
+  const lam = w => { const m = mul(w); let a = 0; for (let i = 0; i < N; i++) a += m[i] * w[i]; return Math.max(a, 0); };
+  const l1 = lam(u), l2 = lam(v); let tr = 0; for (let i = 0; i < N; i++) tr += B[i * N + i];
+  if (prev) { let a = 0, b = 0, c = 0, d = 0; prev.forEach(([x, y], i) => { a += u[i] * x; b += u[i] * y; c += v[i] * x; d += v[i] * y; });
+    if (a * d - b * c < 0) { v = v.map(x => -x); c = -c; d = -d; }
+    const t = Math.atan2(b - c, a + d), C = Math.cos(t), Q = Math.sin(t); [u, v] = [u.map((x, i) => x * C - v[i] * Q), u.map((x, i) => x * Q + v[i] * C)]; }
+  const mx = Math.max(...u.map(Math.abs)) || 1, my = Math.max(...v.map(Math.abs)) || 1;
+  const near = Array.from({ length: N }, (_, i) => { let b = -1, m = 1e9; for (let j = 0; j < N; j++) if (j !== i && D[i * N + j] < m) m = D[i * N + j], b = j; return b; });
+  let mean = 0; for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) mean += D[i * N + j]; mean /= N * (N - 1) / 2;
+  return { xy: Array.from(u, (x, i) => [x / mx, v[i] / my]), near, mean, ev: tr ? (l1 + l2) / tr : 0 };
+}
+function mapCipher(c) {
+  const T = MSG.map(m => trace(c, bytes(m.t))), out = [];
+  for (let r = 0; r <= c.R; r++) { const v = mds(T.map(t => t[r]), out[r - 1]?.xy);
+    v.same = Math.round(100 * v.near.filter((j, i) => MSG[i].k === MSG[j].k).length / MSG.length); v.dist = 100 * v.mean / c.bits; v.S = T.map(t => t[r]); out.push(v); }
+  return out;
+}
+/* deterministic random source for the analyses */
+function prng(s) { let a = s >>> 0; return () => { a = a + 0x6D2B79F5 >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return (t ^ t >>> 14) >>> 0; }; }
+const rbytes = (g, n) => Uint8Array.from({ length: n }, () => g() & 255);
+/* output bits we sample: all of them up to 320, else 256 spread evenly */
+const outBits = c => c.bits <= 320 ? Array.from({ length: c.bits }, (_, i) => i) : Array.from({ length: 256 }, (_, i) => Math.floor(i * c.bits / 256));
+/* strict avalanche: for each round, P(output bit j flips | input bit i flipped), 128 input bits, n random contexts. Runs in slices. */
+function* sacJob(c, n = 64) {
+  const O = outBits(c), R = c.R, cnt = Array.from({ length: R + 1 }, () => new Uint16Array(128 * O.length)), g = prng(11);
+  for (let k = 0; k < n; k++) {
+    const m = rbytes(g, 16), base = trace(c, m);
+    for (let i = 0; i < 128; i++) { const m2 = m.slice(); m2[i >> 3] ^= 1 << (i & 7); const t = trace(c, m2);
+      for (let r = 0; r <= R; r++) { const a = base[r], b = t[r], row = cnt[r], o = i * O.length; for (let j = 0; j < O.length; j++) { const q = O[j]; row[o + j] += (a[q >>> 5] ^ b[q >>> 5]) >>> (q & 31) & 1; } } }
+    yield (k + 1) / n;
+  }
+  const stats = cnt.map(row => { let dev = 0, dep = 0, mx = 0; for (const v of row) { const p = v / n, d = Math.abs(p - 0.5); dev += d; if (v) dep++; if (d > mx) mx = d; } return { dev: dev / row.length, dep: dep / row.length, mx }; });
+  return { cnt, n, O, stats, floor: 0.5 / Math.sqrt(n) * Math.sqrt(2 / Math.PI) };
+}
+/* linear probe: logistic regression telling (ΔF) for input difference Δ = bit 0 apart from uniform random strings, per round */
+function* probeJob(c, nTrain = 2000, nTest = 1000) {
+  const O = outBits(c), d = O.length, g = prng(29), N = nTrain + nTest, real = [];
+  for (let k = 0; k < N; k++) { const m = rbytes(g, 16), m2 = m.slice(); m2[0] ^= 1; const a = trace(c, m), b = trace(c, m2); real.push(a.map((w, r) => w.map((v, i) => v ^ b[r][i]))); if (k % 200 === 199) yield 0.4 * k / N; }
+  const acc = [];
+  for (let r = 1; r <= c.R; r++) {
+    const X = [], Y = [];
+    for (let k = 0; k < N; k++) { X.push(Float32Array.from(O, q => bitAt(real[k][r], q) ? 1 : -1)); Y.push(1); X.push(Float32Array.from(O, () => g() & 1 ? 1 : -1)); Y.push(0); }
+    const w = new Float32Array(d + 1), lr = 0.05, idx = Array.from({ length: 2 * nTrain }, (_, i) => i);
+    for (let ep = 0; ep < 6; ep++) { for (let i = idx.length - 1; i > 0; i--) { const j = g() % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      for (const i of idx) { const x = X[i]; let z = w[d]; for (let k = 0; k < d; k++) z += w[k] * x[k]; const e = 1 / (1 + Math.exp(-z)) - Y[i];
+        for (let k = 0; k < d; k++) w[k] -= lr * (e * x[k] + 1e-4 * w[k]); w[d] -= lr * e; } }
+    let hit = 0; for (let i = 2 * nTrain; i < 2 * N; i++) { const x = X[i]; let z = w[d]; for (let k = 0; k < d; k++) z += w[k] * x[k]; hit += (z > 0) === (Y[i] === 1); }
+    acc.push(hit / (2 * nTest)); yield 0.4 + 0.6 * r / c.R;
+  }
+  return acc;
+}
+const run = job => { let v; for (;;) { const n = job.next(); if (n.done) return n.value; } };
+/* S-box tables: difference distribution, Walsh spectrum (LAT), degree, branch number */
+function sboxStats(S, n) {
+  const N = 1 << n, ddt = new Uint16Array(N * N), lat = new Int16Array(N * N);
+  for (let x = 0; x < N; x++) for (let a = 0; a < N; a++) ddt[a * N + (S[x] ^ S[x ^ a])]++;
+  for (let b = 0; b < N; b++) { const f = new Int32Array(N); for (let x = 0; x < N; x++) f[x] = popc(S[x] & b) & 1 ? -1 : 1;
+    for (let h = 1; h < N; h <<= 1) for (let i = 0; i < N; i += h << 1) for (let j = i; j < i + h; j++) { const u = f[j], v = f[j + h]; f[j] = u + v; f[j + h] = u - v; }
+    for (let a = 0; a < N; a++) lat[a * N + b] = f[a]; }
+  let du = 0, lin = 0; for (let a = 1; a < N; a++) for (let b = 0; b < N; b++) { du = Math.max(du, ddt[a * N + b]); if (b) lin = Math.max(lin, Math.abs(lat[a * N + b])); }
+  let deg = 0; for (let b = 0; b < n; b++) { const f = Uint8Array.from({ length: N }, (_, x) => S[x] >> b & 1);
+    for (let h = 1; h < N; h <<= 1) for (let x = 0; x < N; x++) if (x & h) f[x] ^= f[x ^ h]; for (let x = 0; x < N; x++) if (f[x]) deg = Math.max(deg, popc(x)); }
+  let br = 99; for (let a = 0; a < N; a++) for (let b = a + 1; b < N; b++) br = Math.min(br, popc(a ^ b) + popc(S[a] ^ S[b]));
+  const fix = S.filter((v, i) => v === i).length;
+  return { ddt, lat, du, lin, nl: N / 2 - lin / 2, deg, br, fix, n, N };
+}
+/* every background measurement in order: avalanche for four primitives, then the probes */
+function* allJobs() {
+  const c = makeCiphers(Uint8Array.from({ length: 16 }, (_, i) => i)), ids = ['aes', 'chacha', 'ascon', 'keccak'];
+  for (const id of ids) { const j = sacJob(c[id]); let n; while (!(n = j.next()).done) yield { t: 'p', id, what: 'avalanche', p: n.value };
+    const r = n.value; yield { t: 'sac', id, stats: r.stats, floor: r.floor, n: r.n, O: r.O.length, cnt: r.cnt }; }
+  for (const id of ids) { const j = probeJob(c[id]); let n; while (!(n = j.next()).done) yield { t: 'p', id, what: 'probe', p: n.value }; yield { t: 'probe', id, acc: n.value }; }
+}
+</script>
+<script>
+{
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const IDS = ['aes', 'chacha', 'ascon', 'keccak'], NAME = { aes: 'AES-128', chacha: 'ChaCha20', ascon: 'Ascon', keccak: 'Keccak-f[1600]', rc4: 'RC4' };
+const START = [[[26, 46], [134, 46], [134, 116], [26, 116], [26, 46]], [[26, 46], [80, 88], [134, 46]]];
+const st = { c: 'aes', step: 0, sel: 40, key: Array.from({ length: 16 }, (_, i) => i), rc: 'aes', rs: 0, b: 'aes', d: 'aes', dr: 2, strokes: START, txt: null };
+let C = makeCiphers(Uint8Array.from(st.key)), maps = {};
+const getMap = id => maps[id] ||= mapCipher(C[id]);
+/* AES only: keep going past the ciphertext and decrypt, with the right key or one a single bit off */
+function mapAES(bad) {
+  const fw = getMap('aes'), k = Uint8Array.from(st.key); if (bad) k[0] ^= 1; const w = expand(k), w0 = expand(Uint8Array.from(st.key));
+  const D = MSG.map(m => { const s = encrypt(bytes(m.t), w0), out = []; AES.ark(s, w, 10); AESI.isr(s); AESI.isb(s); out.push(pack(s));
+    for (let r = 9; r >= 1; r--) { AES.ark(s, w, r); AESI.imc(s); AESI.isr(s); AESI.isb(s); if (r === 1) AES.ark(s, w, 0); out.push(pack(s)); } return out; });
+  const views = fw.slice();
+  for (let j = 0; j < 10; j++) { const S = D.map(d => d[j]), v = mds(S, views[views.length - 1].xy);
+    v.same = Math.round(100 * v.near.filter((q, i) => MSG[i].k === MSG[q].k).length / MSG.length); v.dist = 100 * v.mean / 128; v.S = S; views.push(v); }
+  return views;
+}
+const path = () => st.c === 'aes' ? (maps[st.wrong ? 'aesBad' : 'aesGood'] ||= mapAES(st.wrong)) : getMap(st.c);
+const setRadio = (box, v) => { for (const i of $(box).querySelectorAll('input')) i.checked = i.value === v; };
+const onRadio = (box, f) => $(box).addEventListener('change', e => f(e.target.value));
+const sup = n => String(n).replace(/-/g, '−').replace(/\d|−/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(d)] || '⁻');
+const colorCache = {}; const col = v => { if (colorCache[v]) return colorCache[v]; const e = document.createElement('i'); e.style.color = `var(${v})`; document.body.append(e); const c = getComputedStyle(e).color.match(/[\d.]+/g).slice(0, 3).map(Number); e.remove(); return colorCache[v] = c; };
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const toBytes = w => { const o = []; for (const v of w) o.push(v & 255, v >>> 8 & 255, v >>> 16 & 255, v >>> 24); return o; };
+
+/* ================= latent map ================= */
+const W = {
+  aes: (r, bad) => r <= 2 || r >= 7 && r <= 10 ? [["Input block", "The 96 messages as they enter the cipher. Messages of one kind share many of their bytes, so they form three clusters. Each line joins a point to its nearest neighbour, the point whose state differs from it in the fewest bits."], ["After round 1", "One round has passed. A difference in one byte has spread to the four bytes of its column, but the other twelve bytes are untouched, so each state still looks a lot like its message and the clusters hold."], ["After round 2", "ShiftRows moved those four bytes into four different columns, and MixColumns spread each of them across its new column. Every bit of the state now depends on every bit of the message, and which point sits next to which is down to chance."], null, null, null, null, ["After round 7", "Seven rounds is as far as published attacks on AES-128 reach. Even then they need about 2\u2079\u2079 operations and 2\u00b9\u2070\u2075 specially chosen messages, far beyond anything practical."], ["After round 8", "Security margin. Against all ten rounds, the best known attack is only about four times faster than trying every possible key."], ["After round 9", "Security margin. Against all ten rounds, the best known attack is only about four times faster than trying every possible key."], ["Ciphertext", "The last round skips MixColumns. That step involves no key, so an attacker could simply undo it, and leaving it out costs nothing. Keep dragging to decrypt."]][r]
+    : r < 7 ? [`After round ${r}`, "Nothing changes on the map, but the cipher keeps getting stronger. AES is built so that any attempt to trace a difference through four rounds must pass through at least 25 S-boxes, which makes every such path less likely than one chance in 2\u00b9\u2075\u2070."]
+    : bad ? (r === 20 ? ['Not the plaintext', 'One wrong key bit out of 128, and nothing comes back. A key that is almost right is as useless as a random one.'] : [`Round ${21 - r} undone, with the wrong key`, "This key differs from the right one in a single bit. Every reverse step still runs, but on the wrong values, so the states stay noise."])
+    : r < 19 ? [`Round ${21 - r} undone`, "XOR the round key back out, undo MixColumns, shift the rows back, and look each byte up in the reverse S-box. The states are still noise, because the structure only returns near the end."]
+    : r === 19 ? ['Round 2 undone', 'The groups are back, one round before the end.']
+    : ['The plaintext again', 'Encryption never destroyed the pattern. It spread it across all 128 bits, and only the key can gather it up again.'],
+  chacha: r => r <= 3 ? [["Input state", "ChaCha20 arranges its state as a 4 \u00d7 4 grid of 32-bit words: four fixed constants, eight words of key, a block counter and a nonce, a number used once per message. Here the 96 messages fill the counter and nonce words, so only 128 of the 512 bits differ from one point to the next."], ["After round 1, a column round", "Each quarter-round mixed the four words of one column. Every column holds one of the varying words, so differences now reach all sixteen words, but each column has only been mixed with itself."], ["After round 2, a diagonal round", "A column round followed by a diagonal round has mixed every word with words from every column. On average half the bits already differ, yet many neighbours still share a kind, because addition passes information upward only one carry at a time."], ["After round 3", "Which point sits next to which is now down to chance, and each output bit flips with probability close to one half. Faint statistical links between pairs of bits survive a little longer, and those are what attacks on ChaCha go after."]][r] : r < 7 ? [`After round ${r}`, "The faint patterns that published attacks rely on still exist at this depth, but they are far too weak to show on a map."] : r === 7 ? ["After round 7", "Seven rounds is as far as published key-recovery attacks on ChaCha reach, at a cost between 2\u00b9\u2074\u00b2 and 2\u00b9\u2078\u2079 operations. Reduced versions with 8 or 12 rounds are still considered safe, and ChaCha20 runs twenty."] : r < 20 ? [`After round ${r}`, "Security margin. ChaCha20 runs twenty rounds, and every published attack stops before round eight."] : ["After round 20", "This internal shuffle could be run backwards by anyone. The real cipher adds the original grid back at the end, which makes the output impossible to reverse without the key."],
+  ascon: r => r <= 3 ? [["Initialization state", "Ascon keeps five 64-bit words: a fixed starting value, two words of key and two words of nonce, as in the Ascon-AEAD128 standard. The messages fill the nonce words here, so 128 of the 320 bits vary."], ["After round 1", "The substitution layer copied each nonce difference into all five words at the same bit positions, and the linear layer spread each word along itself. Each changed bit has reached only a few positions so far."], ["After round 2", "On average half the bits now differ, but only about a third of the input bits can yet influence any given output bit, so some clusters survive."], ["After round 3", "Which point sits next to which is now down to chance. Almost every input bit reaches almost every output bit, and full dependence arrives at round 4."]][r] : r < 7 ? [`After round ${r}`, "Ascon runs 12 rounds when it starts a message, but only 8 between blocks of data, because an attacker never sees most of the state at that point."] : r === 7 ? ["After round 7", "Published key-recovery attacks on Ascon reach 7 of these 12 starting rounds, the best at around 2\u2079\u2076 operations."] : r < 12 ? [`After round ${r}`, "Security margin for the start of each message."] : ["After 12 rounds", "Ascon-AEAD128 now mixes the key into the state a second time, so even someone who learned this state would not immediately have the key."],
+  keccak: r => r <= 3 ? [["One SHA3-256 block", "Keccak keeps 1600 bits, arranged as 25 lanes of 64. To hash a short message, SHA3-256 writes it into the first lanes, adds standard padding bytes and leaves the rest zero. The messages differ in at most 128 of the 1600 bits, so this first map is dominated by the messages themselves."], ["After round 1", "\u03b8 turned each flipped bit into 11, \u03c1 and \u03c0 moved them to new places, and \u03c7 combined neighbouring bits nonlinearly. About 30% of the bits now differ on average."], ["After round 2", "On average half the bits now differ, but fewer than half of the input bits can yet reach any given output bit, and most nearest neighbours still share a kind."], ["After round 3", "Every output bit now depends on every message bit, and the map has no structure left."]][r] : r < 24 ? [`After round ${r}`, "Security margin. Published attacks on shortened versions of Keccak stop far short of 24 rounds."] : ["After 24 rounds", "SHA3-256 outputs only the first 256 bits of this state. The other 512 bits, called the capacity, are never revealed, and that hidden part is what protects the hash against general-purpose attacks."]
+};
+let MW = 600, MH = 400, cur = null, raf = 0, timer = 0;
+const SH = ['M-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0', 'M-4.6-4.6h9.2v9.2h-9.2z', 'M0-6L6 4.6H-6z'], map = $('map');
+map.innerHTML = MSG.map(() => '<line/>').join('') + MSG.map(m => `<path class="k${m.k}" d="${SH[m.k]}"/>`).join('') + '<circle id="ring" r="10"/>';
+const lines = [...map.querySelectorAll('line')], dots = [...map.querySelectorAll('path')];
+const px = ([x, y]) => [MW / 2 + x * (MW / 2 - 18), MH / 2 + y * (MH / 2 - 18)];
+const V = () => path()[st.step];
+function place() {
+  const P = cur.map(px), near = V().near;
+  dots.forEach((d, i) => d.setAttribute('transform', `translate(${P[i][0].toFixed(1)} ${P[i][1].toFixed(1)})`));
+  lines.forEach((l, i) => { const a = P[i], b = P[near[i]]; l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]); });
+  $('ring').setAttribute('cx', P[st.sel][0]); $('ring').setAttribute('cy', P[st.sel][1]);
+}
+function chosen() { const b = toBytes(V().S[st.sel]); $('pm').textContent = MSG[st.sel].t; $('ps').textContent = b.slice(0, 32).map(hex).join(' ') + (b.length > 32 ? ' …' : ''); }
+function show(jump) {
+  const all = path(), v = all[st.step], R = all.length - 1, [a, b] = W[st.c](st.step, st.wrong), aes = st.c === 'aes';
+  lines.forEach((l, i) => l.setAttribute('class', MSG[i].k === MSG[v.near[i]].k ? 'k' + MSG[i].k : 'x'));
+  $('bars').innerHTML = all.map((q, i) => `<i${i === st.step ? ' class="on"' : ''} style="height:${q.same}%"></i>`).join('');
+  $('scrub').style.setProperty('--n', R + 1); $('scrub').style.setProperty('--s', st.step); $('step').max = R; $('step').value = st.step;
+  $('share').textContent = v.same + '%'; $('dist').textContent = Math.round(v.dist) + '%'; $('ev').textContent = Math.round(100 * v.ev) + '%';
+  $('sname').textContent = a; $('stext').textContent = b; $('endlbl').textContent = aes ? 'Decrypted' : `After round ${R}`; $('endmid').hidden = !aes; $('decf').hidden = !aes; $('decnote').hidden = aes;
+  $('step').setAttribute('aria-valuetext', `${a}, ${v.same}% same kind`); $('win').style.setProperty('--shut', v.same > 80 ? 0 : .13);
+  chosen(); cancelAnimationFrame(raf);
+  const from = cur, t0 = performance.now();
+  if (jump || !from || calm.matches) { cur = v.xy; place(); }
+  else { const tick = t => { const p = Math.min(1, Math.max(0, (t - t0) / 520)), e = 1 - (1 - p) ** 3; cur = v.xy.map((q, i) => [from[i][0] + (q[0] - from[i][0]) * e, from[i][1] + (q[1] - from[i][1]) * e]); place(); if (p < 1) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); }
+  save();
+}
+const stop = () => { clearTimeout(timer); timer = 0; $('play').textContent = 'Play'; };
+const next = () => { const R = path().length - 1; if (st.step >= R) return stop(); st.step++; show(); timer = setTimeout(next, st.step < 4 || st.step === R || (st.c === 'aes' && (st.step === 10 || st.step === 19)) ? 1600 : 500); };
+$('play').onclick = () => { if (timer) return stop(); if (st.step >= path().length - 1) { st.step = 0; show(); } $('play').textContent = 'Pause'; timer = setTimeout(next, 450); };
+$('step').oninput = e => { stop(); st.step = +e.target.value; show(); };
+onRadio('ciph', v => { stop(); st.c = v; st.step = Math.min(st.step, v === 'aes' ? 20 : C[v].R); show(); });
+onRadio('dkey', v => { st.wrong = v === 'bad'; show(); });
+$('newkey').onclick = () => { st.key = [...crypto.getRandomValues(new Uint8Array(16))]; C = makeCiphers(Uint8Array.from(st.key)); maps = {}; show(); stepBuild(); paint(); };
+const grab = e => { const r = map.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let b = -1, m = 900; cur.map(px).forEach(([a, c], i) => { const d = (a - x) ** 2 + (c - y) ** 2; if (d < m) m = d, b = i; }); if (b >= 0 && b !== st.sel) pickMsg(b); };
+const pickMsg = i => { st.sel = i; place(); chosen(); stepBuild(); save(); };
+map.onpointermove = map.onpointerdown = grab;
+map.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); pickMsg((st.sel + d + MSG.length) % MSG.length); } };
+const sizer = new ResizeObserver(() => { MW = map.clientWidth; MH = map.clientHeight; map.setAttribute('viewBox', `0 0 ${MW} ${MH}`); if (cur) place(); });
+
+/* ================= round functions, one operation at a time ================= */
+const OPS = {
+ "in": [
+  "Before the first step",
+  "The two copies before anything runs. They differ only in the lowest bit of the first message byte.",
+  ""
+ ],
+ "ark0": [
+  "AddRoundKey, before round 1",
+  "XOR, written ⊕, combines two strings of bits position by position: equal bits give 0 and different bits give 1. Here the first round key is XORed into the state. Without this step the first SubBytes would act on the message directly, and since the S-box is public, anyone could undo it.",
+  "state ← state ⊕ round key 0"
+ ],
+ "sb": [
+  "SubBytes",
+  "Every byte is replaced using the S-box, a fixed table of 256 entries explained in part two. It is the only step in AES that is not linear. Watch the count: a difference stays inside its own byte, but one changed bit usually becomes several.",
+  "each byte b ← S-box[b]"
+ ],
+ "sr": [
+  "ShiftRows",
+  "The state is a 4 × 4 grid of bytes. Row 0 stays where it is, row 1 rotates one place to the left, row 2 two places and row 3 three. No byte changes its value, so the count stays the same, but bytes that shared a column now sit in four different columns.",
+  "row r moves r places to the left"
+ ],
+ "mc": [
+  "MixColumns",
+  "Each column of four bytes is replaced by a fixed combination of all four, using the byte arithmetic of GF(2⁸) explained in part two. The combination is chosen so that changing any one byte of a column changes all four of them. This is the step where a difference spreads.",
+  "new column = fixed 4 × 4 matrix × old column"
+ ],
+ "ark": [
+  "AddRoundKey",
+  "The round key for this round is XORed into the state. AES stretches the 16-byte key into eleven round keys, one for each round plus one at the start, and this is the only place the key is used. Both copies get the same key, so this step cannot change where they differ.",
+  "state ← state ⊕ round key r"
+ ],
+ "col": [
+  "Column quarter-round",
+  "ChaCha20 uses only three operations on 32-bit words: addition, XOR, and rotation, which shifts the bits of a word around in a circle. Addition is the one that mixes bits, because carries pass information from lower bits to higher ones. A quarter-round applies all three to four words, and in this round it works down the columns of the grid. The outlined words are the four in use.",
+  "a += b; d ^= a; d <<<= 16\nc += d; b ^= c; b <<<= 12\na += b; d ^= a; d <<<= 8\nc += d; b ^= c; b <<<= 7"
+ ],
+ "diag": [
+  "Diagonal quarter-round",
+  "The same quarter-round, now applied along the diagonals of the grid, so that words from different columns get mixed together. A column round followed by a diagonal round is called a double round, and ChaCha20 runs ten of them. The outlined words are the four in use.",
+  "diagonals: (0, 5, 10, 15) (1, 6, 11, 12) (2, 7, 8, 13) (3, 4, 9, 14)"
+ ],
+ "pc": [
+  "Round constant",
+  "Ascon's state is five 64-bit words, drawn here as five rows. This step XORs a different constant into the third word in every round, so that no two rounds are exactly alike. Identical rounds would let an attacker line one round up against the next. XORing a constant into both copies cannot change where they differ.",
+  "x₂ ← x₂ ⊕ constant for round r"
+ ],
+ "ps": [
+  "Substitution layer",
+  "Ascon's S-box works on 5 bits at a time: one bit from each of the five words, all at the same position. All 64 positions are processed at once. The step mixes the five words with each other, but a bit never moves to another position. The S-box is built from Keccak's χ step with simple linear steps before and after.",
+  "each column of 5 bits ← a 32-entry table, computed with AND, NOT and XOR"
+ ],
+ "pl": [
+  "Linear layer",
+  "Each word is XORed with two rotated copies of itself, with different rotation amounts for each word. This spreads bits along a word but never between words, the mirror image of the substitution layer. Each layer needs the other: one mixes across the words, the other along them.",
+  "xᵢ ← xᵢ ⊕ (xᵢ rotated by r₁) ⊕ (xᵢ rotated by r₂)"
+ ],
+ "theta": [
+  "θ (theta)",
+  "Keccak's state is 25 lanes of 64 bits, drawn as a 5 × 5 grid of tiles. θ works out the parity of each column of the state, meaning the XOR of its bits, and adds the parities of the two neighbouring columns to every bit. A single flipped bit therefore becomes 11. The weakness is that a difference with an even number of flipped bits in every column passes through θ unchanged.",
+  "each bit ⊕= parity of the column on its left ⊕ parity of the column on its right"
+ ],
+ "rho": [
+  "ρ (rho)",
+  "Each lane is rotated by its own fixed amount, so that bits θ left side by side end up far apart. Rotation moves bits without changing them, so the count stays the same.",
+  "lane (x, y) rotated by a fixed offset"
+ ],
+ "pi": [
+  "π (pi)",
+  "The 25 lanes are rearranged in a fixed pattern, with lane (x, y) moving to position (y, 2x + 3y). Together with ρ, this scatters neighbouring bits across the state before the nonlinear step.",
+  "lane (x, y) moves to (y, 2x + 3y)"
+ ],
+ "chi": [
+  "χ (chi)",
+  "The only nonlinear step in Keccak. It works on rows of 5 bits: each bit is flipped if the next bit is 0 and the one after it is 1. That AND between bits is what makes the step nonlinear.",
+  "aₓ ← aₓ ⊕ (NOT aₓ₊₁ AND aₓ₊₂)"
+ ],
+ "iota": [
+  "ι (iota)",
+  "XOR a round constant into one lane. Every other step treats all 64 depths of the state alike; this one breaks that symmetry, so the state cannot settle into a repeating pattern.",
+  "lane (0, 0) ⊕= constant for round r"
+ ],
+ "ksa": [
+  "Key scheduling",
+  "RC4's state is a shuffled list of the numbers 0 to 255. Key scheduling walks through the list once, swapping each entry with another one chosen by the key. A one-bit change in the key changes one of those choices, and every later swap carries the difference further.",
+  "j ← j + S[i] + key[i]; swap S[i] and S[j]"
+ ],
+ "prga": [
+  "Keystream generation",
+  "Each step swaps two entries and outputs one byte, which is XORed with the message. Because key scheduling makes only one pass, the first outputs still depend on the key in ways that can be detected: the second output byte is 0 twice as often as a random byte would be, which is enough to tell RC4's output apart from random.",
+  "i ← i + 1; j ← j + S[i]; swap S[i] and S[j]; output S[S[i] + S[j]]"
+ ]
+};
+let T = null;
+function stepBuild() {
+  const id = st.rc, m = bytes(MSG[st.sel].t), m2 = m.slice(); m2[0] ^= 1;
+  if (id === 'rc4') {
+    const run = K => { const S = Uint8Array.from({ length: 256 }, (_, i) => i); let j = 0; const out = [{ S: S.slice(), i: -1, j: -1, o: [] }];
+      for (let i = 0; i < 256; i++) { j = (j + S[i] + K[i % 16]) & 255; const t = S[i]; S[i] = S[j]; S[j] = t; out.push({ S: S.slice(), i, j, o: [] }); }
+      let i = 0; j = 0; const o = [];
+      for (let k = 0; k < 32; k++) { i = (i + 1) & 255; j = (j + S[i]) & 255; const t = S[i]; S[i] = S[j]; S[j] = t; o.push(S[(S[i] + S[j]) & 255]); out.push({ S: S.slice(), i, j, o: o.slice() }); }
+      return out; };
+    const A = run(m), B = run(m2);
+    T = { A, B, max: 256, meta: A.map((s, k) => k === 0 ? { r: 0, id: 'in' } : k <= 256 ? { r: 1, id: 'ksa', k: k - 1 } : { r: 2, id: 'prga', k: k - 256 }), w: A.map((s, k) => s.S.reduce((n, v, i) => n + (v !== B[k].S[i]), 0)) };
+  } else {
+    const c = C[id], a = c.start(m), b = c.start(m2), A = [a.slice()], B = [b.slice()], meta = [{ r: 0, id: 'in' }];
+    for (const s of c.steps) { s.f(a); s.f(b); A.push(a.slice()); B.push(b.slice()); meta.push(s); }
+    T = { A, B, meta, max: c.bits, R: c.R, w: A.map((x, i) => ham(c.words(x), c.words(B[i]))) };
+  }
+  st.rs = Math.min(st.rs, T.A.length - 1);
+  $('sbars').innerHTML = T.w.map((v, i) => `<i${i && T.meta[i].r !== T.meta[i - 1].r ? ' class="rb"' : ''} style="height:${Math.max(1.5, 100 * v / T.max)}%"></i>`).join('');
+  $('sbmax').textContent = `Bar height: differing bits out of ${T.max}${id === 'rc4' ? ' table positions' : ''}`;
+  $('rcbias').hidden = id !== 'rc4'; $('sround').textContent = id === 'rc4' ? 'Next phase' : 'End of round';
+  $('kextra').textContent = id === 'rc4' ? 'Black outline: i. Blue outline: j.' : id === 'chacha' ? 'Thick outline: this quarter-round' : '';
+  stepShow();
+}
+const bitCanvas = (cv, cells, cols, rows, unit, gapEvery, draw) => {
+  const g = 3, w = cols * unit + Math.floor((cols - 1) / gapEvery[0]) * g, h = rows * unit + Math.floor((rows - 1) / gapEvery[1]) * g;
+  cv.width = w; cv.height = h; const x = cv.getContext('2d'), bg = col('--bg'), on = mix(col('--bg'), col('--ink'), .28), red = col('--red'), im = x.createImageData(w, h);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const [v, d] = draw(c, r), p = d ? red : v ? on : bg, ox = c * unit + Math.floor(c / gapEvery[0]) * g, oy = r * unit + Math.floor(r / gapEvery[1]) * g;
+    for (let yy = 0; yy < unit - 1; yy++) for (let xx = 0; xx < unit - 1; xx++) { const o = ((oy + yy) * w + ox + xx) * 4; im.data[o] = p[0]; im.data[o + 1] = p[1]; im.data[o + 2] = p[2]; im.data[o + 3] = 255; } }
+  x.putImageData(im, 0, 0);
+};
+const word64 = (s, k, b) => b < 32 ? s[2 * k + 1] >>> b & 1 : s[2 * k] >>> (b - 32) & 1;
+function stepShow() {
+  const i = st.rs, a = T.A[i], b = T.B[i], m = T.meta[i], id = st.rc, sv = $('sv');
+  if (id === 'aes') sv.innerHTML = `<div class="grid4">${[0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => { const k = 4 * c + r, d = popc(a[k] ^ b[k]) / 8; return `<i class="${d > .45 ? 'hot' : ''}" style="--d:${d}"><b>${hex(a[k])}</b><small>${hex(b[k])}</small></i>`; }).join('')).join('')}</div><div class="axis"><span>Bytes in FIPS 197 layout, rows by columns. Large: message. Small: its twin.</span></div>`;
+  else if (id === 'chacha') sv.innerHTML = `<div class="grid4">${[...a].map((v, k) => { const d = popc(v ^ b[k]) / 32, q = m.q && m.q.includes(k); return `<i class="${q ? 'q ' : ''}${d > .45 ? 'hot' : ''}" style="--d:${d}"><b style="font-size:clamp(12px,1.6vw,17px)">${v.toString(16).padStart(8, '0')}</b><small>${b[k].toString(16).padStart(8, '0')}</small></i>`; }).join('')}</div><div class="axis"><span>Sixteen 32-bit words. Row 1: constants. Rows 2 and 3: key. Row 4: counter and nonce, holding the message.</span></div>`;
+  else if (id === 'ascon') { sv.innerHTML = '<canvas id="bc" aria-label="Ascon state, five 64-bit words"></canvas><div class="axis"><span>Rows x₀ to x₄, bit 63 on the left. Grey bits are 1.</span></div>';
+    bitCanvas($('bc'), 0, 64, 5, 9, [8, 1], (c, r) => { const bit = 63 - c; return [word64(a, r, bit), word64(a, r, bit) ^ word64(b, r, bit)]; }); }
+  else if (id === 'keccak') { sv.innerHTML = '<canvas id="bc" aria-label="Keccak state, 25 lanes of 64 bits" style="max-width:520px;margin-inline:auto"></canvas><div class="axis"><span>25 lanes, x across and y down. Each lane is 64 bits in an 8 × 8 tile. Grey bits are 1.</span></div>';
+    bitCanvas($('bc'), 0, 40, 40, 7, [8, 8], (c, r) => { const lane = (c >> 3) + 5 * (r >> 3), z = (r & 7) * 8 + (c & 7); return [word64(a, lane, z), word64(a, lane, z) ^ word64(b, lane, z)]; }); }
+  else { sv.innerHTML = `<div class="g16">${[...a.S].map((v, k) => { const d = v !== b.S[k]; return `<i class="${k === a.i ? 'ii ' : ''}${k === a.j ? 'jj ' : ''}${d ? 'hot' : ''}" style="--d:${d ? .85 : 0}">${hex(v)}</i>`; }).join('')}</div><div class="axis"><span>S[0] to S[255], row by row. Keystream so far: <span class="m">${a.o.map(hex).join(' ') || 'none'}</span></span></div>`; }
+  const [t, x, f] = OPS[m.id];
+  const R = id === 'rc4' ? null : T.R;
+  $('wd').textContent = id === 'rc4' ? `${T.w[i]} ${T.w[i] === 1 ? 'position differs' : 'positions differ'}` : `${T.w[i]} ${T.w[i] === 1 ? 'bit differs' : 'bits differ'}`;
+  $('wh').textContent = id === 'rc4' ? (m.id === 'in' ? 'Before key scheduling' : m.id === 'ksa' ? `Key scheduling, i = ${m.k}, step ${i} of ${T.A.length - 1}` : `Keystream byte ${m.k}, step ${i} of ${T.A.length - 1}`) : (m.id === 'in' ? 'Before round 1' : `Round ${m.r} of ${R}, step ${i} of ${T.A.length - 1}`);
+  $('opn').textContent = m.id === 'ark' && m.r === 10 ? 'AddRoundKey, the last step' : t;
+  $('opt').textContent = m.id === 'ark' && m.r === 10 ? 'Round 10 has no MixColumns, because that step uses no key and an attacker could simply undo it. This last key addition produces the ciphertext.' : x;
+  $('opf').textContent = f; $('opf').hidden = !f;
+  [...$('sbars').children].forEach((e, k) => e.classList.toggle('on', k === i));
+  $('sbars').setAttribute('aria-valuenow', i); $('sbars').setAttribute('aria-valuetext', `step ${i}, ${T.w[i]} differ`);
+  $('sprev').disabled = i === 0; $('snext').disabled = $('sround').disabled = i === T.A.length - 1;
+  save();
+}
+const goStep = i => { st.rs = Math.max(0, Math.min(T.A.length - 1, i)); stepShow(); };
+$('sprev').onclick = () => goStep(st.rs - 1); $('snext').onclick = () => goStep(st.rs + 1);
+$('sround').onclick = () => { const r = T.meta[st.rs].r, lastOf = q => { let k = -1; T.meta.forEach((m, i) => { if (m.r === q) k = i; }); return k; };
+  let k = lastOf(r); if (k <= st.rs) k = lastOf(r + 1); if (k < 0) k = T.A.length - 1; goStep(k); };
+onRadio('rtab', v => { st.rc = v; st.rs = 0; stepBuild(); });
+const barPick = e => { const r = $('sbars').getBoundingClientRect(); goStep(Math.floor((e.clientX - r.left) / r.width * T.A.length)); };
+$('sbars').onpointerdown = e => { barPick(e); $('sbars').setPointerCapture(e.pointerId); }; $('sbars').onpointermove = e => { if (e.buttons) barPick(e); };
+$('sbars').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: 1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); goStep(st.rs + d); } };
+$('rcgo').onclick = () => { const N = 1 << 18, g = prng(Date.now()); let n = 0, z = 0; $('rcgo').disabled = true;
+  const tick = () => { const t0 = performance.now(); while (n < N && performance.now() - t0 < 20) { const k = rbytes(g, 16); if (rc4(k, 2)[1] === 0) z++; n++; }
+    const p = z / n, se = Math.sqrt(p * (1 - p) / n);
+    $('rcout').innerHTML = `<b>${(256 * p).toFixed(2)} / 256</b>Pr[Z₂ = 0] over ${n.toLocaleString('en-US')} keys, 95% interval ${(256 * (p - 1.96 * se)).toFixed(2)} to ${(256 * (p + 1.96 * se)).toFixed(2)}. Uniform bytes give 1 / 256.`;
+    if (n < N) setTimeout(tick, 0); else $('rcgo').disabled = false; };
+  tick(); };
+
+/* ================= S-boxes ================= */
+const invOf = S => { const o = new Array(S.length); S.forEach((v, i) => o[v] = i); return o; };
+const SBX = { aes: sboxStats(SB, 8), ascon: sboxStats(ASBOX, 5), chi: sboxStats(CHI, 5) };
+for (const [k, S] of [['aes', SB], ['ascon', ASBOX], ['chi', CHI]]) SBX[k].ideg = sboxStats(invOf([...S]), Math.log2(S.length)).deg;
+const p2 = (v, N) => { const l = Math.log2(v / N); return Number.isInteger(l) ? `2${sup(l)}` : (v / N).toFixed(3); };
+$('bstats').innerHTML = [
+  ['Differential uniformity δ', s => s.du], ['Best differential probability', s => p2(s.du, s.N)], ['Largest linear-table entry', s => s.lin],
+  ['Best linear correlation', s => p2(s.lin, s.N)], ['Nonlinearity', s => s.nl], ['Algebraic degree', s => s.deg], ['Degree of the inverse', s => s.ideg],
+  ['Branch number', s => s.br], ['Fixed points', s => s.fix]
+].map(([n, f]) => `<tr><th>${n}</th>${['aes', 'ascon', 'chi'].map(k => `<td class="n">${f(SBX[k])}</td>`).join('')}</tr>`).join('');
+function sboxDraw() {
+  const s = SBX[st.b], N = s.N, lo = col('--deep'), hi = [255, 255, 255];
+  for (const [id, tab, mx] of [['ddt', s.ddt, s.du], ['lat', s.lat, s.lin]]) {
+    const cv = $(id); cv.width = cv.height = N; const x = cv.getContext('2d'), im = x.createImageData(N, N);
+    for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) { const v = Math.abs(tab[a * N + b]), t = a === 0 && b === 0 ? 1 : Math.min(1, v / mx), p = mix(lo, hi, Math.sqrt(t)), o = (a * N + b) * 4;
+      im.data[o] = p[0]; im.data[o + 1] = p[1]; im.data[o + 2] = p[2]; im.data[o + 3] = 255; }
+    x.putImageData(im, 0, 0);
+  }
+}
+for (const id of ['ddt', 'lat']) $(id).onpointermove = $(id).onpointerdown = e => { const s = SBX[st.b], r = e.target.getBoundingClientRect(), b = Math.min(s.N - 1, Math.floor((e.clientX - r.left) / r.width * s.N)), a = Math.min(s.N - 1, Math.floor((e.clientY - r.top) / r.height * s.N)), w = s.n > 5 ? 2 : 2;
+  const h = v => '0x' + v.toString(16).padStart(w, '0');
+  $('bread').textContent = id === 'ddt' ? `DDT[a = ${h(a)}, b = ${h(b)}] = ${s.ddt[a * s.N + b]} of ${s.N} inputs, probability ${(s.ddt[a * s.N + b] / s.N).toFixed(4)}` : `Walsh[α = ${h(a)}, β = ${h(b)}] = ${s.lat[a * s.N + b]}, correlation ${(s.lat[a * s.N + b] / s.N).toFixed(4)}`; };
+onRadio('btab', v => { st.b = v; sboxDraw(); save(); });
+
+/* ================= avalanche and probe, measured in a background thread ================= */
+const SAC = {}, PRB = {}, prog = {};
+const legend = el => { const d = document.createElement('div'); d.className = 'lg'; d.innerHTML = IDS.map((id, k) => `<span><svg width="26" height="10"><path class="s${k}" d="M1 5H25" style="stroke-width:2.5;fill:none"/></svg>${NAME[id]}</span>`).join(''); el.before(d); };
+legend($('dchart')); legend($('pchart'));
+function chart(svg, rows, o) {
+  const w = svg.clientWidth || 600, h = svg.clientHeight || 300, L = 44, B = 30, Tp = 12, Rt = 14, X = v => L + (w - L - Rt) * v / o.xmax, Y = v => Tp + (h - Tp - B) * (1 - (v - o.y0) / (o.y1 - o.y0));
+  let s = o.yt.map(v => `<line class="g" x1="${L}" x2="${w - Rt}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${o.yf(v)}</text>`).join('');
+  for (let v = o.x0; v <= o.xmax; v += o.xs) s += `<text x="${X(v)}" y="${h - 8}" text-anchor="middle">${v}</text>`;
+  s += `<line class="fl" x1="${L}" x2="${w - Rt}" y1="${Y(o.fl)}" y2="${Y(o.fl)}"/><text x="${w - Rt}" y="${Y(o.fl) - 6}" text-anchor="end">${o.flt}</text>`;
+  rows.forEach(r => { if (!r.v) return; s += `<path class="s${r.k}" d="${r.v.map((v, i) => `${i ? 'L' : 'M'}${X(i + o.x0).toFixed(1)} ${Y(v).toFixed(1)}`).join('')}"/>`;
+    if (r.mark != null) s += `<circle class="s${r.k}" r="5" cx="${X(r.mark)}" cy="${Y(r.v[r.mark - o.x0])}"/>`; });
+  s += `<line id="${svg.id}x" class="g" y1="${Tp}" y2="${h - B}" style="stroke:var(--ink);opacity:0"/><text x="${L}" y="${h - 8}" text-anchor="start" class="lab" id="${svg.id}t"></text>`;
+  svg.innerHTML = s;
+  svg.onpointermove = e => { const r = svg.getBoundingClientRect(), v = Math.round((e.clientX - r.left - L) / (w - L - Rt) * o.xmax); if (v < o.x0 || v > o.xmax) return;
+    const ln = $(svg.id + 'x'); ln.setAttribute('x1', X(v)); ln.setAttribute('x2', X(v)); ln.style.opacity = .35;
+    const t = rows.filter(q => q.v && q.v[v - o.x0] != null).map(q => `${NAME[q.id]} ${o.yf(q.v[v - o.x0], 1)}`).join(' · ');
+    const tx = $(svg.id + 't'); tx.textContent = `Round ${v}: ${t}`; tx.setAttribute('y', 12); tx.setAttribute('x', L + 4); };
+  svg.onpointerleave = () => { $(svg.id + 'x').style.opacity = 0; $(svg.id + 't').textContent = ''; };
+}
+const fullAt = id => { const s = SAC[id]; if (!s) return null; const k = s.stats.findIndex(x => x.dep > .999 && x.dev < s.floor * 1.12); return k < 0 ? null : k; };
+function drawD() {
+  chart($('dchart'), IDS.map((id, k) => ({ id, k, v: SAC[id]?.stats.map(x => x.dev), mark: fullAt(id) })), { x0: 0, xmax: 24, xs: 4, y0: 0, y1: .5, yt: [0, .1, .2, .3, .4, .5], yf: (v, d) => v.toFixed(d ? 3 : 1), fl: SAC.aes?.floor ?? .05, flt: 'sampling floor' });
+  const s = SAC[st.d], c = C[st.d]; $('dr').max = c.R; if (st.dr > c.R) st.dr = c.R; $('dr').value = st.dr; $('drl').textContent = `${st.dr} of ${c.R}`;
+  const cv = $('sac');
+  if (!s) { $('dv1').textContent = $('dv2').textContent = $('dv3').textContent = '…'; cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
+  const O = s.O, row = s.cnt[st.dr]; cv.width = O; cv.height = 128; const x = cv.getContext('2d'), im = x.createImageData(O, 128), bl = col('--blue'), rd = col('--red'), md = mix(col('--bg'), col('--soft'), .45);
+  for (let i = 0; i < 128 * O; i++) { const p = row[i] / s.n, c2 = p < .5 ? mix(bl, md, p / .5) : mix(md, rd, (p - .5) / .5); im.data[4 * i] = c2[0]; im.data[4 * i + 1] = c2[1]; im.data[4 * i + 2] = c2[2]; im.data[4 * i + 3] = 255; }
+  x.putImageData(im, 0, 0); cv.style.aspectRatio = `${O} / ${Math.max(128, O / 2)}`;
+  const q = s.stats[st.dr]; $('dv1').textContent = q.dev.toFixed(3); $('dv2').textContent = Math.round(100 * q.dep) + '%'; $('dv3').textContent = '|P − ½| = ' + q.mx.toFixed(2);
+}
+$('dr').oninput = e => { st.dr = +e.target.value; drawD(); save(); };
+onRadio('dtab', v => { st.d = v; st.dr = Math.min(st.dr, C[v].R); drawD(); save(); });
+const ATT = { aes: '7 of 10 rounds, about 2⁹⁹ time', chacha: '7 of 20 rounds, 2¹⁴² to 2¹⁸⁹ time', ascon: '7 of 12 initialization rounds, about 2⁹⁶ time', keccak: 'None: keyless in SHA-3' };
+function drawP() {
+  chart($('pchart'), IDS.map((id, k) => ({ id, k, v: PRB[id] })), { x0: 1, xmax: 24, xs: 3, y0: .4, y1: 1, yt: [.4, .5, .6, .7, .8, .9, 1], yf: v => Math.round(100 * v) + '%', fl: .5, flt: 'chance' });
+  $('ptab').innerHTML = IDS.map(id => { const a = PRB[id]; let k = 0; if (a) a.forEach((v, i) => { if (v > .6) k = i + 1; }); const f = fullAt(id);
+    return `<tr><td data-l="Primitive">${NAME[id]}</td><td data-l="Rounds">${C[id].R}</td><td data-l="Probe above 60%">${a ? (k ? `through round ${k}` : 'none') : (prog[id + 'probe'] != null ? Math.round(100 * prog[id + 'probe']) + '% trained' : 'queued')}</td><td data-l="Full avalanche">${f != null ? `round ${f}` : '…'}</td><td data-l="Best published key recovery">${ATT[id]}</td></tr>`; }).join('');
+}
+const onJob = m => {
+  if (m.t === 'p') { prog[m.id + m.what] = m.p; $('wstat').textContent = `Measuring ${m.what} for ${NAME[m.id]}: ${Math.round(100 * m.p)}%`; if (m.what === 'probe' && (m.p * 100 | 0) % 10 === 0) drawP(); return; }
+  if (m.t === 'sac') { SAC[m.id] = m; drawD(); drawP(); }
+  if (m.t === 'probe') { PRB[m.id] = m.acc; drawP(); if (IDS.every(i => PRB[i])) $('wstat').textContent = 'All measurements done. Point at a chart to read a round.'; }
+};
+function startJobs() {
+  try { const src = $('lib').textContent + '\nonmessage=()=>{for(const m of allJobs())postMessage(m,m.cnt?m.cnt.map(a=>a.buffer):[]);};';
+    const wk = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); wk.onmessage = e => onJob(e.data); wk.onerror = () => { wk.terminate(); slices(); }; wk.postMessage(0); }
+  catch { slices(); }
+}
+function slices() { const it = allJobs(); const tick = () => { const t0 = performance.now(); while (performance.now() - t0 < 14) { const n = it.next(); if (n.done) return; onJob(n.value); } setTimeout(tick, 0); }; setTimeout(tick, 0); }
+
+/* ================= block modes on a drawing ================= */
+const pad = $('pad'), pc = pad.getContext('2d', { willReadFrequently: true }); let queued = 0;
+const uniq = B => new Set(B.map(b => b.join())).size.toLocaleString('en-US');
+function paint() {
+  queued = 0; pc.fillStyle = '#fff'; pc.fillRect(0, 0, 160, 160); pc.lineWidth = 13; pc.lineCap = pc.lineJoin = 'round'; pc.strokeStyle = '#000';
+  st.strokes.forEach(s => { pc.beginPath(); s.forEach(([x, y], i) => i ? pc.lineTo(x, y) : pc.moveTo(x, y)); if (s.length === 1) pc.lineTo(s[0][0] + .1, s[0][1]); pc.stroke(); });
+  const d = pc.getImageData(0, 0, 160, 160).data, B = []; inkFrom(d); const _b = 0, at = (b, i) => (((b / 40 | 0) * 4 + (i >> 2)) * 160 + (b % 40) * 4 + i % 4) * 4;
+  for (let b = 0; b < 1600; b++) B.push(Uint8Array.from({ length: 16 }, (_, i) => d[at(b, i)]));
+  const w = expand(Uint8Array.from(st.key)), xor = (a, b) => a.map((v, i) => v ^ b[i]);
+  let prev = encrypt(new Uint8Array(16).fill(77), w);
+  const ecb = B.map(b => encrypt(b, w)), cbc = B.map(b => prev = encrypt(xor(b, prev), w));
+  const ctr = B.map((b, n) => { const c = new Uint8Array(16).fill(9, 0, 12); c[14] = n >> 8; c[15] = n; return xor(b, encrypt(c, w)); });
+  const cs = getComputedStyle(pad), ink = cs.color.match(/[\d.]+/g).slice(0, 3).map(Number), paper = cs.backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number);
+  [[pad, B], [$('c1'), ecb], [$('c2'), cbc], [$('c3'), ctr]].forEach(([c, Q], k) => {
+    const x = c.getContext('2d'), im = x.createImageData(160, 160);
+    Q.forEach((q, b) => q.forEach((v, i) => { const o = at(b, i); for (let j = 0; j < 3; j++) im.data[o + j] = ink[j] + (paper[j] - ink[j]) * v / 255; im.data[o + 3] = 255; }));
+    x.putImageData(im, 0, 0); $('n' + k).textContent = `${uniq(Q)} distinct blocks`;
+  });
+  noiseDraw();
+}
+const later = () => { queued ||= requestAnimationFrame(paint); };
+const spot = e => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 160, (e.clientY - r.top) / r.height * 160].map(v => Math.round(v * 10) / 10); };
+let live = null;
+pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); live = [spot(e)]; st.strokes = [...st.strokes, live]; later(); };
+pad.onpointermove = e => { if (live) { live.push(spot(e)); later(); } };
+pad.onpointerup = pad.onpointercancel = () => { live = null; save(); };
+$('undo').onclick = () => { st.strokes = st.strokes.slice(0, -1); later(); save(); };
+$('clear').onclick = () => { st.strokes = []; later(); save(); };
+
+/* ================= language-model section ================= */
+const CORPUS = ['the train to the coast leaves at seven tomorrow', 'please send the signed contract before friday noon', 'our garden finally has ripe tomatoes this week', 'the meeting moved to the small room on floor three', 'remember to water the plants while i am away', 'she found an old map folded inside the library book',
+  'the bakery on the corner sells bread until six', 'we should test the backup before the next release', 'his bicycle needs a new chain and two brakes', 'the river was higher than anyone expected', 'can you bring the projector to the lecture hall', 'the invoice lists three items and one discount',
+  'a cold wind came down from the hills at night', 'the children painted the fence a bright yellow', 'tickets for the concert sold out within an hour', 'the doctor will call you back this afternoon', 'keep the receipt in case the jacket does not fit', 'the lab results are ready for review on monday',
+  'they planted forty trees along the new road', 'the password reset email never arrived', 'our flight was delayed by two hours in fog', 'the museum opens late on the first thursday', 'he wrote the first draft in a single weekend', 'the soup needs more salt and a little lemon',
+  'the server restarted after the update at midnight', 'bring warm clothes because the cabin has no heating', 'the committee approved the budget with two changes', 'a fox crossed the field just before sunrise', 'the printer on the second floor is out of toner', 'my grandmother kept every letter she ever received',
+  'the shipment will arrive at the north warehouse', 'they argued about the ending of the film for hours', 'the bridge will close for repairs in march', 'add the meeting notes to the shared folder', 'the cat sleeps on the warm windowsill all day', 'the quarterly report is due at the end of the month'];
+const COMMON = new Set('the to a of and in on at for is was will be by with this that we our you my his she he they an as are it not from before after into all one two three new old'.split(' '));
+const FAM = [['english', 'English', 0], ['b64text', 'Base64 of text', 0], ['rot13', 'ROT13', 1], ['caesar', 'Caesar, other shift', 1], ['vigenere', 'Vigenère', 1], ['xorhex', 'One-byte XOR, hex', 1],
+  ['ecb', 'AES-ECB, hex', 2], ['cbc', 'AES-CBC, base64', 2], ['gcm', 'AES-GCM, base64', 2], ['cpoly', 'ChaCha20-Poly1305, base64', 2], ['openssl', 'OpenSSL enc, base64', 2], ['sha3', 'SHA3-256, hex', 3], ['random', 'Random bytes, base64', 3]];
+const b64 = b => btoa(String.fromCharCode(...b)), hx = b => [...b].map(hex).join('');
+const shift = (s, k) => s.replace(/[a-z]/gi, c => { const A = c <= 'Z' ? 65 : 97; return String.fromCharCode((c.charCodeAt(0) - A + k) % 26 + A); });
+const pkcs = b => { const n = 16 - b.length % 16, o = new Uint8Array(b.length + n); o.set(b); o.fill(n, b.length); return o; };
+const cbcEnc = (k, iv, p) => { const w = expand(k), o = new Uint8Array(p.length); let prev = iv; for (let i = 0; i < p.length; i += 16) { const c = encrypt(p.subarray(i, i + 16).map((v, j) => v ^ prev[j]), w); o.set(c, i); prev = c; } return o; };
+function genFamilies() {
+  const g = prng(5), R = n => rbytes(g, n), out = {};
+  for (const [id] of FAM) out[id] = CORPUS.slice(0, 30).map((s, i) => {
+    const s2 = i % 3 ? s.charAt(0).toUpperCase() + s.slice(1) + '.' : s, p = bytes(s2), k = R(16);
+    switch (id) {
+      case 'english': return s2;
+      case 'b64text': return b64(p);
+      case 'rot13': return shift(s2, 13);
+      case 'caesar': return shift(s2, [3, 5, 7, 11, 17, 21][i % 6]);
+      case 'vigenere': { const key = Array.from({ length: 5 + i % 4 }, () => g() % 26); let j = 0; return s2.replace(/[a-z]/gi, c => { const A = c <= 'Z' ? 65 : 97; return String.fromCharCode((c.charCodeAt(0) - A + key[j++ % key.length]) % 26 + A); }); }
+      case 'xorhex': { const x = 1 + g() % 255; return hx(p.map(v => v ^ x)); }
+      case 'ecb': { const w = expand(k), q = pkcs(p), qq = new Uint8Array(q.length * 2); qq.set(q); qq.set(q, q.length); const o = new Uint8Array(qq.length); for (let j = 0; j < qq.length; j += 16) o.set(encrypt(qq.subarray(j, j + 16), w), j); return hx(o); }
+      case 'cbc': { const iv = R(16), c = cbcEnc(k, iv, pkcs(p)), o = new Uint8Array(16 + c.length); o.set(iv); o.set(c, 16); return b64(o); }
+      case 'gcm': { const n = R(12), c = gcm(k, n, p), o = new Uint8Array(12 + c.length); o.set(n); o.set(c, 12); return b64(o); }
+      case 'cpoly': { const n = R(12), c = chachaPoly(R(32), n, p), o = new Uint8Array(12 + c.length); o.set(n); o.set(c, 12); return b64(o); }
+      case 'openssl': { const salt = R(8), c = cbcEnc(k, R(16), pkcs(p)), o = new Uint8Array(16 + c.length); o.set(bytes('Salted__')); o.set(salt, 8); o.set(c, 16); return b64(o); }
+      case 'sha3': return hx(sha3(p));
+      case 'random': return b64(R(p.length + 28));
+    }
+  });
+  return out;
+}
+const ENG = [8.2, 1.5, 2.8, 4.3, 12.7, 2.2, 2, 6.1, 7, .15, .77, 4, 2.4, 6.7, 7.5, 1.9, .095, 6, 6.3, 9.1, 2.8, .98, 2.4, .15, 2, .074].map(v => v / 100);
+function decode(s) { s = s.trim();
+  if (/^[0-9a-f]+$/i.test(s) && s.length % 2 === 0 && s.length >= 16) return { kind: 'hex', b: Uint8Array.from(s.match(/../g), h => parseInt(h, 16)) };
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(s) && s.length % 4 === 0 && s.length >= 16) { try { return { kind: 'base64', b: Uint8Array.from(atob(s), c => c.charCodeAt(0)) }; } catch { } }
+  return null; }
+const ent = arr => { const m = new Map(); for (const v of arr) m.set(v, (m.get(v) || 0) + 1); let h = 0; for (const c of m.values()) { const p = c / arr.length; h -= p * Math.log2(p); } return h; };
+function features(s) {
+  const n = s.length || 1, cnt = re => (s.match(re) || []).length / n, L = (s.toLowerCase().match(/[a-z]/g) || []), f = new Array(26).fill(0); L.forEach(c => f[c.charCodeAt(0) - 97]++);
+  const nl = L.length, ioc = nl > 1 ? 26 * f.reduce((a, v) => a + v * (v - 1), 0) / (nl * (nl - 1)) : 1, chi = nl ? f.reduce((a, v, i) => a + (v - nl * ENG[i]) ** 2 / (nl * ENG[i]), 0) / nl : 0;
+  const d = decode(s), b = d?.b, pr = b ? [...b].filter(v => v >= 32 && v < 127).length / b.length : 1;
+  let rep = 0; if (b) { const seen = new Set(); for (let i = 0; i + 16 <= b.length; i += 16) { const k = b.subarray(i, i + 16).join(); if (seen.has(k)) rep++; seen.add(k); } }
+  const toks = s.toLowerCase().split(/[^a-z]+/).filter(Boolean), words = toks.length ? toks.filter(t => COMMON.has(t)).length / toks.length : 0;
+  const salted = b && b.length >= 8 && String.fromCharCode(...b.subarray(0, 8)) === 'Salted__';
+  const v = [Math.log2(n + 1), cnt(/[a-z]/g), cnt(/[A-Z]/g), cnt(/[0-9]/g), cnt(/ /g), cnt(/[+/=]/g), cnt(/[.,;:!?'-]/g), d?.kind === 'hex' ? 1 : 0, d?.kind === 'base64' ? 1 : 0,
+    Math.min(ioc, 3), Math.log1p(chi), ent([...s]), pr, b && b.length % 16 === 0 ? 1 : 0, rep ? 1 : 0, salted ? 1 : 0, words];
+  return { v, info: { n: s.length, d, pr, rep, salted, ioc, nl, words, bent: b ? ent([...b]) : 0 } };
+}
+let LM = null;
+function buildLM() {
+  const fam = genFamilies(), pts = [], X = [];
+  FAM.forEach(([id, , g], k) => fam[id].forEach(s => { const f = features(s).v; X.push(f); pts.push({ k, g, s }); }));
+  const D = X[0].length, mu = Array.from({ length: D }, (_, j) => X.reduce((a, x) => a + x[j], 0) / X.length), sd = mu.map((m, j) => Math.sqrt(X.reduce((a, x) => a + (x[j] - m) ** 2, 0) / X.length) || 1);
+  const Z = X.map(x => x.map((v, j) => (v - mu[j]) / sd[j])), Cv = Array.from({ length: D }, (_, i) => Array.from({ length: D }, (_, j) => Z.reduce((a, z) => a + z[i] * z[j], 0) / Z.length));
+  const mv = v => Cv.map(r => r.reduce((a, c, j) => a + c * v[j], 0)), un = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+  let e1 = un(mu.map((_, i) => 1 + i % 3)), e2 = un(mu.map((_, i) => i % 2 ? 1 : -1));
+  for (let t = 0; t < 200; t++) { e1 = un(mv(e1)); e2 = mv(e2); const d = e2.reduce((a, v, i) => a + v * e1[i], 0); e2 = un(e2.map((v, i) => v - d * e1[i])); }
+  const proj = x => { const z = x.map((v, j) => (v - mu[j]) / sd[j]); return [z.reduce((a, v, j) => a + v * e1[j], 0), z.reduce((a, v, j) => a + v * e2[j], 0)]; };
+  pts.forEach((p, i) => p.xy = proj(X[i]));
+  const xs = pts.map(p => p.xy[0]), ys = pts.map(p => p.xy[1]);
+  LM = { fam, pts, proj, bx: [Math.min(...xs), Math.max(...xs)], by: [Math.min(...ys), Math.max(...ys)] };
+  /* predictability: adaptive order-3 character model with Witten-Bell blending */
+  $('pbars').innerHTML = FAM.map(([id, name, g]) => {
+    const text = fam[id].join('\n'), cnt = [new Map(), new Map(), new Map(), new Map()], used = new Set(text); let bits = 0;
+    for (let i = 0; i < text.length; i++) { const c = text[i]; let p = 1 / 96;
+      for (let o = 0; o <= 3; o++) { if (i < o) break; const m = cnt[o].get(text.slice(i - o, i)); if (!m) continue; let tot = 0; for (const v of m.values()) tot += v; const u = m.size; p = ((m.get(c) || 0) + u * p) / (tot + u); }
+      bits -= Math.log2(p);
+      for (let o = 0; o <= 3; o++) { if (i < o) break; const k = text.slice(i - o, i); let m = cnt[o].get(k); if (!m) cnt[o].set(k, m = new Map()); m.set(c, (m.get(c) || 0) + 1); } }
+    const bpc = bits / text.length, ceil = Math.log2(used.size), sc = 7;
+    return `<div><span>${esc(name)}</span><span class="t"><i class="g${g}" style="width:${100 * Math.min(bpc, sc) / sc}%"></i><u style="left:${100 * ceil / sc}%"></u></span><span class="n">${bpc.toFixed(2)} / ${ceil.toFixed(2)}</span></div>`; }).join('')
+    + '<div class="note" style="grid-template-columns:1fr"><span>Bits per character on a 0 to 7 scale. Randomized modes stay at or above the tick. ECB falls below it because the predictor learns its repeated blocks, and text and classical ciphers fall well below it.</span></div>';
+  $('ex').innerHTML = [['english', 'English'], ['rot13', 'ROT13'], ['vigenere', 'Vigenère'], ['b64text', 'Base64 of text'], ['gcm', 'AES-GCM'], ['ecb', 'AES-ECB'], ['sha3', 'SHA3-256']].map(([id, n]) => `<button data-f="${id}">${n}</button>`).join('');
+  if (st.txt == null) $('lin').value = fam.openssl[3];
+}
+function drawLM() {
+  if (!LM) return; const svg = $('lmap'), w = svg.clientWidth || 600, h = svg.clientHeight || 400, P = 26, PT = 130;
+  const X = v => P + (w - 2 * P) * (v - LM.bx[0]) / (LM.bx[1] - LM.bx[0] || 1), Y = v => PT + (h - PT - P) * (v - LM.by[0]) / (LM.by[1] - LM.by[0] || 1); void PT;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  let s = LM.pts.map(p => `<circle class="g${p.g}" cx="${X(p.xy[0]).toFixed(1)}" cy="${Y(p.xy[1]).toFixed(1)}" r="4.5" opacity=".8"/>`).join('');
+  const cents = FAM.map(([, n], k) => { const q = LM.pts.filter(p => p.k === k); return { n, x: q.reduce((a, p) => a + X(p.xy[0]), 0) / q.length, y: q.reduce((a, p) => a + Y(p.xy[1]), 0) / q.length, top: Math.min(...q.map(p => Y(p.xy[1]))) }; });
+  let groups = cents.map(c => [c]);
+  const box = g => { const x = g.reduce((a, c) => a + c.x, 0) / g.length, wd = Math.max(...g.map(c => c.n.length)) * 6.6, top = Math.min(...g.map(c => c.top)) - 10, cx = Math.max(wd / 2 + 4, Math.min(w - wd / 2 - 4, x)), y0 = Math.max(16, top - 15 * (g.length - 1)); return { cx, wd, y0, y1: y0 + 15 * (g.length - 1) }; };
+  for (let again = true; again;) { again = false;
+    outer: for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) { const A = box(groups[i]), B = box(groups[j]);
+      const near = groups[i].some(o => groups[j].some(c => Math.hypot(o.x - c.x, o.y - c.y) < 48));
+      if (near || (Math.abs(A.cx - B.cx) < (A.wd + B.wd) / 2 && A.y0 - 13 < B.y1 + 4 && B.y0 - 13 < A.y1 + 4)) { groups[i] = groups[i].concat(groups[j]); groups.splice(j, 1); again = true; break outer; } } }
+  s += groups.map(g => { const { cx, y0 } = box(g);
+    return `<text x="${cx.toFixed(1)}" y="${y0.toFixed(1)}" text-anchor="middle">${g.map((c, i) => `<tspan x="${cx.toFixed(1)}" dy="${i ? 15 : 0}">${esc(c.n)}</tspan>`).join('')}</text>`; }).join('');
+  const t = $('lin').value.trim();
+  if (t) { const f = features(t), [x, y] = LM.proj(f.v), cx = Math.max(10, Math.min(w - 10, X(x))), cy = Math.max(10, Math.min(h - 10, Y(y)));
+    s += `<circle class="you" cx="${cx}" cy="${cy}" r="11"/><text x="${cx}" y="${cy + 27}" text-anchor="middle">your string</text>`;
+    const near = LM.pts.map(p => [Math.hypot(p.xy[0] - x, p.xy[1] - y), p.k]).sort((a, b) => a[0] - b[0]).slice(0, 9), votes = {}; near.forEach(([, k]) => votes[k] = (votes[k] || 0) + 1);
+    const top = Object.entries(votes).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${FAM[k][1]} (${v} of 9)`).join(', ');
+    const i = f.info, alpha = i.d ? (i.d.kind === 'hex' ? 'hex, 16 symbols' : 'base64, 64 symbols') : /^[\x20-\x7e]*$/.test(t) && /[a-z]/i.test(t) ? 'letters, spaces and punctuation' : 'mixed';
+    const rows = [['Alphabet', alpha], ['Length', `${i.n} characters${i.d ? `, ${i.d.b.length} bytes decoded, ${i.d.b.length % 16 ? 'length mod 16 = ' + i.d.b.length % 16 : 'a multiple of 16'}` : ''}`]];
+    if (i.d) rows.push(['Decoded bytes', `${Math.round(100 * i.pr)}% printable, ${i.bent.toFixed(2)} bits per byte${i.pr > .9 ? '. Encoded text, not encryption' : ''}`]);
+    if (i.salted) rows.push(['Header', 'OpenSSL "Salted__" magic: salt, then CBC ciphertext']);
+    if (i.rep) rows.push(['Repeated blocks', `${i.rep} repeated 16-byte block${i.rep > 1 ? 's' : ''}, the signature of ECB`]);
+    if (!i.d && i.nl >= 20) rows.push(['Letter statistics', `index of coincidence ${i.ioc.toFixed(2)}; English is about 1.7, uniform letters 1.0`]);
+    if (!i.d) rows.push(['Common English words', `${Math.round(100 * i.words)}% of tokens`]);
+    rows.push(['Nearest families', top]);
+    $('sig').innerHTML = rows.map(([a, b]) => `<li><span>${esc(a)}</span><b style="font-weight:500">${esc(b)}</b></li>`).join(''); }
+  else $('sig').innerHTML = '';
+  svg.innerHTML = s;
+}
+$('lin').oninput = () => { st.txt = $('lin').value; drawLM(); save(); };
+$('ex').onclick = e => { const b = e.target.closest('button'); if (b && LM) { $('lin').value = LM.fam[b.dataset.f][(Math.random() * 30) | 0]; st.txt = $('lin').value; drawLM(); save(); } };
+
+/* ================= one string through ten rounds ================= */
+Object.assign(st, { wrong: false, tmsg: 'meet Tue 3:45 pm', tpos: 6, tall: false, sx: 0x51, sd: 1, uk: 'good', fr: 4, nz: 0.8 });
+const bd = (a, b) => a.reduce((n, v, i) => n + popc(v ^ b[i]), 0);
+const subs = n => String(n).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
+const shown = b => String.fromCharCode(...b).replace(/[^\x20-\x7e]/g, '·');
+$('tpos').innerHTML = Array.from({ length: 16 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+let TR = null;
+function traceBuild() {
+  const txt = st.tmsg.padEnd(16, ' ').slice(0, 16), m = bytes(txt), p = st.tpos - 1, tw = m.slice(); tw[p] ^= 1;
+  const w = expand(Uint8Array.from(st.key)), a = m.slice(), b = tw.slice(), ops = [['Input', 0, null], ['AddRoundKey k₀', 1, s => AES.ark(s, w, 0)]];
+  for (let r = 1; r <= 10; r++) { ops.push(['SubBytes', r, AES.sb], ['ShiftRows', r, AES.sr]); if (r < 10) ops.push(['MixColumns', r, AES.mc]); ops.push([`AddRoundKey k${subs(r)}`, r, s => AES.ark(s, w, r)]); }
+  const rows = ops.map(([n, r, f]) => { if (f) { f(a); f(b); } return { n, r, A: a.slice(), B: b.slice() }; });
+  const ends = [rows[0], ...Array.from({ length: 10 }, (_, k) => rows.filter(q => q.r === k + 1).pop())];
+  TR = { w, rows, fwd: ends.map(x => x.A), fwdB: ends.map(x => x.B), cipher: rows[rows.length - 1].A, txt };
+  const list = st.tall ? rows.map((x, i) => ({ ...x, lbl: i ? `Round ${x.r}: ${x.n}` : 'Input', cls: i && x !== ends[x.r] ? 'op' : 'rd' })) : ends.map((x, r) => ({ ...x, lbl: r ? (r === 10 ? 'Round 10, ciphertext' : `After round ${r}`) : 'Input', cls: 'rd' }));
+  $('ttab').innerHTML = list.map(x => { const d = bd(x.A, x.B), h = [...x.A].map((v, i) => (i % 4 === 0 && i ? ' ' : '') + (v !== x.B[i] ? `<u>${hex(v)}</u>` : hex(v))).join('');
+    return `<tr class="${x.cls}"><th>${x.lbl}</th><td class="h">${h}</td><td class="n">${d}</td><td><div class="bar"><i style="width:${100 * d / 128}%"></i><s></s></div></td></tr>`; }).join('');
+  $('tpair').textContent = `"${txt}" against its twin "${shown(tw)}": character ${st.tpos} goes from ${hex(m[p])} to ${hex(tw[p])}, one bit.`;
+}
+$('tmsg').oninput = e => { st.tmsg = e.target.value; traceBuild(); undoBuild(); formulas(); save(); };
+$('tpos').onchange = e => { st.tpos = +e.target.value; traceBuild(); undoBuild(); formulas(); save(); };
+$('tall').onchange = e => { st.tall = e.target.checked; traceBuild(); save(); };
+
+/* ================= the S-box and its inverse ================= */
+$('sgrid').innerHTML = Array.from({ length: 256 }, (_, x) => `<button data-x="${x}" aria-label="x = ${hex(x)}, S(x) = ${hex(SB[x])}">${hex(SB[x])}</button>`).join('');
+$('sgrid').onclick = e => { const b = e.target.closest('button'); if (b) { st.sx = +b.dataset.x; sboxShow(); save(); } };
+function sboxShow() {
+  const x = st.sx, D = st.sd, y = SB[x], y2 = SB[x ^ D];
+  [...$('sgrid').children].forEach((b, i) => { b.className = i === x ? 'x' : i === (x ^ D) ? 'y' : ''; });
+  $('chain').innerHTML = `<div class="steps"><span>Start with x</span><b>${hex(x)}</b><span>${x ? 'Invert it in GF(2⁸)' : 'Invert it: 0 has no inverse, so it stays 0'}</span><b>${hex(GINV[x])}</b><span>Mix its bits, then XOR with 63</span><b>${hex(y)}</b></div>` + (x ? `<p class="note">Check: ${hex(x)} × ${hex(GINV[x])} = ${hex(gmul8(x, GINV[x]))} in GF(2⁸), so ${hex(GINV[x])} really is the inverse of ${hex(x)}.</p>` : '');
+  $('xb').innerHTML = Array.from({ length: 8 }, (_, k) => { const bit = 7 - k, on = D >> bit & 1; return `<button data-b="${bit}" aria-pressed="${!!on}" aria-label="Bit ${bit} of x${on ? ', in Δ' : ''}">${(x >> bit) & 1}</button>`; }).join('');
+  const row = (v, o) => Array.from({ length: 8 }, (_, k) => { const bit = 7 - k; return `<span class="${(v ^ o) >> bit & 1 ? 'd' : ''}">${v >> bit & 1}</span>`; }).join('');
+  $('y1').innerHTML = row(y, y2); $('y2').innerHTML = row(y2, y);
+  const cnt = new Uint16Array(256); for (let v = 0; v < 256; v++) cnt[SB[v] ^ SB[v ^ D]]++; let mx = 0, k = 0; for (let i = 1; i < 256; i++) { mx = Math.max(mx, cnt[i]); if (cnt[i]) k++; }
+  $('sxo').textContent = `Δ = ${hex(D)} flips ${popc(D)} input bit${popc(D) > 1 ? 's' : ''}; here ${popc(y ^ y2)} output bits differ (${hex(y)} against ${hex(y2)}). Over all 256 inputs this Δ yields ${k} different output differences, the commonest ${mx} times: probability ${mx}/256 at most.`;
+  $('ichain').innerHTML = `<div class="steps"><span>Start with S(x)</span><b>${hex(y)}</b><span>Look it up in the reverse table</span><b>${hex(IS[y])}</b></div><p class="note">That is x again. Every byte appears in the S-box exactly once, so the reverse lookup is just a second table.</p>`;
+}
+$('xb').onclick = e => { const b = e.target.closest('button'); if (b) { const v = st.sd ^ (1 << +b.dataset.b); st.sd = v || st.sd; sboxShow(); $('xb').querySelector(`[data-b="${b.dataset.b}"]`)?.focus(); save(); } };
+function undoBuild() {
+  const key = Uint8Array.from(st.key); if (st.uk === 'bad') key[0] ^= 1;
+  const w = expand(key), s = TR.cipher.slice(), rows = [['Ciphertext', s.slice(), 10]];
+  AES.ark(s, w, 10); AESI.isr(s); AESI.isb(s); rows.push(['Undo round 10: remove round key 10, shift the rows back, reverse S-box', s.slice(), 9]);
+  for (let r = 9; r >= 1; r--) { AES.ark(s, w, r); AESI.imc(s); AESI.isr(s); AESI.isb(s); if (r === 1) AES.ark(s, w, 0); rows.push([`Undo round ${r}: remove round key ${r}, undo MixColumns, shift the rows back, reverse S-box${r === 1 ? ', remove round key 0' : ''}`, s.slice(), r - 1]); }
+  $('utab').innerHTML = rows.map(([n, v, r]) => { const eq = v.every((b, i) => b === TR.fwd[r][i]);
+    return `<tr><th style="font-weight:400">${n}</th><td class="h">${[...v].map((b, i) => (i % 4 === 0 && i ? ' ' : '') + hex(b)).join('')}</td><td class="${eq ? 'ok' : 'bad'}">${eq ? '✓ ' : '✗ '}${r ? `state after round ${r}` : 'the plaintext'}</td></tr>`; }).join('');
+  $('uout').innerHTML = ''; const b = document.createElement('b'); b.textContent = `"${shown(s)}"`; $('uout').append(b, st.uk === 'bad' ? 'A key one bit off undoes nothing: every inverse step runs, on the wrong values, and the result is noise.' : 'Every step was undone with public operations; only the round keys were secret.');
+}
+onRadio('ukey', v => { st.uk = v; undoBuild(); save(); });
+
+/* ================= formulas ================= */
+const AR = r => 25 * Math.floor(r / 4) + [0, 1, 5, 9][r % 4];
+const TRAIL = [[0], [0, 4, 8, 12], [...Array(16).keys()], [0, 4, 8, 12]];
+$('trl').innerHTML = TRAIL.map((a, r) => `<div><div class="g">${Array.from({ length: 16 }, (_, i) => `<i class="${a.includes(i) ? 'a' : ''}"></i>`).join('')}</div><small>Round ${r + 1}: ${a.length}</small></div>`).join('');
+$('ab').innerHTML = Array.from({ length: 10 }, (_, k) => `<div data-r="${k + 1}"><em>${AR(k + 1)}</em><i style="height:${100 * AR(k + 1) / 55}%"></i><span>${k + 1}</span></div>`).join('');
+$('ab').onclick = e => { const d = e.target.closest('[data-r]'); if (d) { st.fr = +d.dataset.r; $('fr').value = st.fr; formulas(); save(); } };
+function formulas() {
+  const r = st.fr, A = AR(r); $('fro').textContent = r;
+  $('f1').textContent = A; $('f2').textContent = `2⁻${sup(6 * A).replace(/⁻/g, '')}`; $('f3').textContent = Math.min(7 ** r, 127);
+  $('f4').textContent = TR ? `${bd(TR.fwd[r], TR.fwdB[r])} of 128` : '…';
+  [...$('ab').children].forEach(d => d.classList.toggle('on', +d.dataset.r === r));
+}
+$('fr').oninput = e => { st.fr = +e.target.value; formulas(); save(); };
+
+/* ================= diffusion models and LWE on the drawing ================= */
+const INK = new Float32Array(6400);
+const NZ = (() => { const g = prng(77), U = () => (g() + 1) / 4294967297, gs = () => Math.sqrt(-2 * Math.log(U())) * Math.cos(2 * Math.PI * U()), s = Array.from({ length: 16 }, () => g() % 5 - 2);
+  const z1 = new Float32Array(6400), z2 = new Float32Array(6400), as = new Uint16Array(6400);
+  for (let i = 0; i < 6400; i++) { z1[i] = gs(); z2[i] = gs(); let t = 0; for (let k = 0; k < 16; k++) t += (g() % 3329) * s[k]; as[i] = ((t % 3329) + 3329) % 3329; }
+  return { z1, z2, as }; })();
+function inkFrom(d) { for (let y = 0; y < 80; y++) for (let x = 0; x < 80; x++) { let v = 0; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) v += 255 - d[((2 * y + dy) * 160 + 2 * x + dx) * 4]; INK[y * 80 + x] = v / 1020; } }
+function noiseDraw() {
+  const sg = st.nz, q = 3329, h = 1664, se = sg * q / 12, k = 1 / Math.sqrt(1 + sg * sg), cs = getComputedStyle($('d1'));
+  const ink = cs.color.match(/[\d.]+/g).slice(0, 3).map(Number), paper = cs.backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number);
+  const ims = ['d1', 'd2', 'd3'].map(id => $(id).getContext('2d').createImageData(80, 80)); let err = 0;
+  const put = (im, i, t) => { t = Math.max(0, Math.min(1, t)); for (let j = 0; j < 3; j++) im.data[4 * i + j] = paper[j] + (ink[j] - paper[j]) * t; im.data[4 * i + 3] = 255; };
+  for (let i = 0; i < 6400; i++) { const m = INK[i] > .5 ? 1 : 0, x = (2 * INK[i] - 1 + sg * NZ.z1[i]) * k; put(ims[0], i, .5 + .38 * x);
+    const b = (((NZ.as[i] + Math.round(NZ.z2[i] * se) + m * h) % q) + q) % q; put(ims[1], i, b / q);
+    const v = ((b - NZ.as[i]) % q + q) % q, d = Math.min(v, q - v) / h; put(ims[2], i, d); if ((d > .5 ? 1 : 0) !== m) err++; }
+  ['d1', 'd2', 'd3'].forEach((id, j) => $(id).getContext('2d').putImageData(ims[j], 0, 0));
+  $('nzo').textContent = sg.toFixed(2);
+  $('o1').textContent = `Signal weight √ᾱ = ${k.toFixed(2)}`; $('o2').textContent = `Noise σₑ = ${Math.round(se)} of q = 3329`;
+  $('o3').textContent = sg === 0 ? '0% errors, but with no noise the scheme is linear and the key falls to Gaussian elimination' : `${(100 * err / 6400).toFixed(1)}% of pixels decrypt wrong`;
+  $('d3').setAttribute('aria-label', `LWE decrypted with the key, ${(100 * err / 6400).toFixed(1)}% of pixels wrong`);
+}
+$('nz').oninput = e => { st.nz = +e.target.value; noiseDraw(); save(); };
+$('newkey').addEventListener('click', () => { traceBuild(); undoBuild(); formulas(); });
+
+/* ================= contents bar follows the reader ================= */
+const tocLinks = [...$('tocbar').querySelectorAll('a')], tocSecs = tocLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+const tocWatch = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { const id = e.target.id; tocLinks.forEach(a => { const on = a.getAttribute('href') === '#' + id; a.setAttribute('aria-current', on); if (on && matchMedia('(min-width:900px)').matches) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); } }, { rootMargin: '-45% 0px -50% 0px' });
+tocSecs.forEach(s => tocWatch.observe(s));
+/* ================= theme, sizing, restore ================= */
+const redraw = () => { for (const k in colorCache) delete colorCache[k]; stepShow(); sboxDraw(); drawD(); drawP(); later(); drawLM(); };
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', redraw);
+const themer = new MutationObserver(redraw); themer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+const resizer = new ResizeObserver(() => { drawD(); drawP(); drawLM(); });
+const hot = window.claude?.hot; function save() { hot?.snapshot(() => st); }
+const start = d => { Object.assign(st, d || {}); C = makeCiphers(Uint8Array.from(st.key)); maps = {};
+  setRadio('ciph', st.c); setRadio('dkey', st.wrong ? 'bad' : 'good'); setRadio('rtab', st.rc); setRadio('btab', st.b); setRadio('dtab', st.d); if (st.txt != null) $('lin').value = st.txt;
+  $('tmsg').value = st.tmsg; $('tpos').value = st.tpos; $('tall').checked = st.tall; setRadio('ukey', st.uk); $('fr').value = st.fr; $('nz').value = st.nz;
+  traceBuild(); sboxShow(); undoBuild(); formulas();
+  sizer.observe(map); MW = map.clientWidth; MH = map.clientHeight; map.setAttribute('viewBox', `0 0 ${MW} ${MH}`); show(true);
+  stepBuild(); sboxDraw(); drawD(); drawP(); paint();
+  setTimeout(() => { buildLM(); drawLM(); resizer.observe($('dchart')); resizer.observe($('pchart')); resizer.observe($('lmap')); }, 60);
+  setTimeout(startJobs, 300); };
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>

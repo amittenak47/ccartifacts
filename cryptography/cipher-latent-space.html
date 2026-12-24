@@ -111,7 +111,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
     <p>When a language model reads a sentence, it turns it into a long list of numbers: a point in what researchers call its latent space. The useful property of that space is that meaning becomes geometry. Sentences about the weather land near other sentences about the weather, and a small change to the input usually moves the point only a little. That is why these spaces can be drawn as maps with recognizable clusters in them.</p>
     <p>A cipher also turns its input into a list of numbers, and it also passes that list through many layers of computation, which cryptographers call rounds. They speak of the cipher's internal state rather than a latent space, but it is the same kind of object, and nothing stops us from drawing it the same way. What differs is the goal. A cipher is designed so that the map shows nothing at all. Messages that are almost identical should end up as far apart as messages with nothing in common, and no one without the key should be able to tell the result from random noise.</p>
     <p>The essay makes that idea concrete, and every figure in it runs a real cipher in your browser. The first part maps the internal state of four modern designs: AES, the standard block cipher; ChaCha20, the stream cipher used across the web; Ascon, the new standard for small devices; and Keccak, the permutation inside SHA-3. It then slows down to show what happens inside a single round. The second part looks at the S-box, the component that keeps a cipher from being solved like a system of linear equations, and at the formulas that tell designers how many rounds are enough. The third part measures the result, including with a small machine-learning model trained to spot the cipher. The last part turns to language models and diffusion models, and asks what they can and cannot see in encrypted data.</p>
-    <p>No background in cryptography is assumed. Terms are explained where they first appear, and every claim can be checked against a figure.</p>
+    <p>Each section starts from the idea in plain words, with a small worked example where one helps, and then hands you a figure to try it on. You flip a bit, drag a slider or type your own message, and watch the cipher respond.</p>
   </div>
   <h3 style="margin-top:34px">What the figures show</h3>
   <ol class="find">
@@ -172,6 +172,14 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 </section>
 
 <style>
+.aside{margin-top:26px;background:var(--wash);border-radius:16px;padding:20px 22px;box-shadow:0 0 0 1px var(--line);max-width:760px}
+.aside h3{margin-bottom:8px}.aside p{font-size:17px}.aside p+p{margin-top:10px}
+.aside .eq{display:block;font:15px/1.7 var(--mono);margin:10px 0;padding:10px 14px;background:var(--bg);border-radius:10px;overflow-x:auto;white-space:pre}
+.defs{margin:26px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 36px;max-width:1240px}
+.defs div{border-top:1px solid var(--line);padding-top:12px}.defs dt{font:600 16px var(--sans)}.defs dd{margin:4px 0 0;font-size:16.5px;line-height:1.55}
+@media(max-width:800px){.defs{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
 .alt{background:var(--wash)}
 .tctl{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;margin-top:24px}.tctl label{display:grid;gap:6px;font-weight:600;font-size:15px}
 .tctl input[type=text],.tctl select{font:500 17px var(--mono);min-height:46px;padding:8px 12px;border:1.5px solid var(--soft);border-radius:10px;background:var(--bg);color:var(--ink)}
@@ -186,6 +194,13 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 <section class="band" id="trace">
   <div class="hd"><h2>Following one message through AES</h2>
   <div><p>This is the same experiment written out in numbers. Type any 16 characters and choose one to alter, and the table follows both versions of the message through all ten rounds of AES. Each row is the 16-byte state after a round, and the red bytes are those where the two versions differ.</p><p>Why change only one bit? Because that is the smallest difference two messages can have. If a cipher turns even that into a difference across about half the state, it will do the same to any larger difference, and any two distinct messages will end up looking unrelated. Cryptographers call this diffusion, or the avalanche effect. It is also where differential cryptanalysis begins: a family of attacks that chooses an input difference and tries to predict how it travels through the rounds.</p><p>The same fact explains the map. Two states sit close together when few of their bits differ, so messages of the same kind start out close. With the default message, the one-bit difference grows to 14 bits after the first round and to 66 after the second. From then on, every pair of messages is about 64 bits apart, half of the 128, and the clusters have nowhere left to survive.</p></div></div>
+  <div class="aside"><h3>How to read the numbers</h3>
+    <p>Computers store everything as bits, each one a 0 or a 1. Eight bits make a byte, which can hold any of 256 values. Writing 8 bits out in full is clumsy, so bytes are usually shown in hexadecimal: base 16, using the digits 0 to 9 and then the letters a to f. Each byte takes exactly two hexadecimal digits. The letter "m", for example, is stored as the byte 01101101, which is written 6d.</p>
+    <p>The table shows each 16-byte state as 32 hexadecimal digits, in four groups of four bytes, one group per column of the AES grid. The operation that combines a state with a key is XOR, written ⊕. It compares two bytes bit by bit and outputs 1 wherever they differ:</p>
+    <span class="eq">  0110 1101   (6d, the letter m)
+⊕ 0000 0001   (01)
+= 0110 1100   (6c, the letter l)</span>
+    <p>Applying the same XOR twice undoes it, which is why the same key both encrypts and decrypts.</p></div>
   <div class="tctl"><label for="tmsg">Message, 16 characters<input type="text" id="tmsg" maxlength="16" value="meet Tue 3:45 pm" autocomplete="off" spellcheck="false"></label>
     <label for="tpos">Twin: flip the lowest bit of character<select id="tpos"></select></label>
     <label class="chk" for="tall"><input type="checkbox" id="tall">Show every operation</label></div>
@@ -214,7 +229,14 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 </style>
 <section class="band" id="sbox-inv">
   <div class="hd"><h2>The S-box, the one step that isn't linear</h2>
-  <div><p>Most of AES is simple arithmetic on bits: rotations, XORs and multiplications by fixed constants. All of these operations are linear. If they were the whole cipher, an attacker could write it down as a system of linear equations in the key bits and solve it in seconds by Gaussian elimination. The S-box, short for substitution box, is what prevents this. It is a fixed table of 256 entries that replaces each byte with another, chosen to be as far from linear as a table of that size can be.</p><p>The table is not arbitrary. Each entry is computed in two steps. First the byte is replaced by its inverse in the finite field GF(2⁸), a system of arithmetic on bytes in which every nonzero value has an inverse, with zero left as zero. Then a fixed affine transformation is applied and the constant 0x63 added, which hides the tidy algebra of the inversion and makes sure that no byte maps to itself. Click any cell to see both steps, and flip bits of the input to watch a small change become a larger one.</p><p>Because every value appears in the table exactly once, the S-box can be undone with a second table, and the same is true of every other step in AES. Decryption simply runs the rounds backwards with these inverse steps, and the table at the bottom of this section does exactly that to the ciphertext from the previous one. None of the inverse steps is secret. What stops an attacker is that a different round key is mixed in between every pair of steps, so without the key not even one round can be undone.</p></div></div>
+  <div><p>Most of AES is simple arithmetic on bits: rotations, XORs and multiplications by fixed constants. All of these operations are <i>linear</i>, which means each output bit is just an XOR of some input bits. If they were the whole cipher, an attacker could write every output bit as an XOR of message bits and key bits, collect enough of these equations, and solve them for the key with the elimination method taught in school algebra, which a computer does in a fraction of a second. The S-box, short for substitution box, is what prevents this. It is a fixed table of 256 entries that replaces each byte with another, chosen to be as far from linear as a table of that size can be.</p><p>The table is not a random shuffle. Each entry is computed in two steps. First the byte is replaced by its <i>inverse</i>, the byte that gives 1 when multiplied by it. That only makes sense once we know how to multiply two bytes, which is what the box below explains. Second, the bits of the result are mixed by a fixed rule and the constant 63 (in hexadecimal) is XORed in. That second step hides the tidy algebra of the inversion, which an attacker could otherwise exploit, and makes sure that no byte is mapped to itself. Click any cell of the table to watch both steps happen, and flip bits of the input to see a small change become a larger one.</p></div></div>
+  <div class="aside"><h3>Arithmetic on bytes: the field GF(2⁸)</h3>
+    <p>A <i>field</i> is any set of numbers in which you can add, subtract, multiply and divide (except by zero) and the familiar rules still hold. The ordinary fractions form a field. So do the 256 possible byte values, once addition and multiplication are defined in a particular way. Mathematicians call this field GF(2⁸): GF stands for Galois field, after Évariste Galois, who studied finite fields in the 1830s, and 2⁸ = 256 is how many elements it has.</p>
+    <p>The trick is to read a byte as a polynomial whose coefficients are its bits. The byte 57 in hexadecimal, 01010111 in binary, becomes x⁶ + x⁴ + x² + x + 1. Adding two bytes means adding their polynomials with coefficients counted modulo 2, so 1 + 1 = 0 and nothing carries. That is exactly XOR:</p>
+    <span class="eq">57 + 83 = 57 ⊕ 83 = d4</span>
+    <p>Multiplying means multiplying the polynomials, then taking the remainder after division by one fixed polynomial of degree 8, so that the answer fits back into a byte. AES uses x⁸ + x⁴ + x³ + x + 1. The standard's own worked example is</p>
+    <span class="eq">57 × 83 = c1</span>
+    <p>That fixed polynomial cannot be factored, much as a prime number cannot. Just as every nonzero number has an inverse when you work modulo a prime, every nonzero byte then has an inverse: a partner that multiplies with it to give 1. The inverse of 53 is ca, for example, because 53 × ca = 01. Inversion scrambles the bits thoroughly. Bytes that differ in one bit have inverses that differ in an unpredictable way, and that is the property the S-box is built on. MixColumns uses the same multiplication, with the small constants 1, 2 and 3.</p></div>
   <div class="sbx">
     <div><div class="sg" id="sgrid" role="group" aria-label="AES S-box, 16 by 16. Row is the high hex digit of x, column the low digit. Each cell shows S(x)."></div>
       <div class="axis"><span>Row: high hex digit of x. Column: low digit. Each cell shows S(x). Black: your x. Red: x ⊕ Δ.</span></div></div>
@@ -222,7 +244,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
       <h3>Building S(x)</h3>
       <div class="chain" id="chain"></div>
       <h3 style="margin-top:22px">One difference through one S-box</h3>
-      <p style="font-size:15px;margin-top:4px">Click a bit of x to add it to the difference Δ.</p>
+      <p style="font-size:15px;margin-top:4px">Δ (delta) is the difference between two inputs: the bits you flip. Click bits of x to add them to Δ, and compare the two outputs.</p>
       <div class="sx"><span>x</span><div class="bits2" id="xb"></div><span>S(x)</span><div class="bits2" id="y1"></div><span>S(x ⊕ Δ)</span><div class="bits2" id="y2"></div></div>
       <p id="sxo" aria-live="polite" aria-atomic="true" style="margin-top:14px;font-size:15px"></p>
       <h3 style="margin-top:22px">Undoing it</h3>
@@ -230,7 +252,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
     </div>
   </div>
   <div class="undo">
-    <div class="tctl" style="margin-top:0"><h3 style="flex:1 1 300px">Decrypting the ciphertext from the trace above</h3>
+    <div class="tctl" style="margin-top:0"><h3 style="flex:1 1 300px">Decrypting the ciphertext from the trace above, step by step</h3>
       <div class="seg" id="ukey"><label><input type="radio" name="uk" value="good" checked>The right key</label><label><input type="radio" name="uk" value="bad">Key one bit off</label></div></div>
     <div class="scroll"><table class="tt"><thead><tr><th>Inverse step</th><th>State</th><th>Equals the forward state?</th></tr></thead><tbody id="utab"></tbody></table></div>
     <p id="uout" class="where" style="margin-top:14px"></p>
@@ -247,14 +269,23 @@ table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.4}th,td{t
 </style>
 <section class="band" id="sboxes">
   <div class="hd"><h2>Measuring how nonlinear an S-box is</h2>
-  <div><p>Two numbers decide how well an S-box resists the two classic attacks on block ciphers, and both can be read off a table. The first, the difference distribution table, answers a simple question: if two inputs differ by a pattern <i>a</i>, how often do their outputs differ by a pattern <i>b</i>? An attacker is looking for a pair of patterns that occurs unusually often. In the AES S-box, the most frequent pair occurs for only 4 of the 256 inputs, the lowest figure anyone has found for an invertible 8-bit table.</p><p>The second, the linear approximation table, asks how well any combination of output bits can be predicted from a combination of input bits. Its largest entry gives the strongest such correlation, which for AES is 2⁻³, or one in eight. These are the quantities that differential and linear cryptanalysis exploit. The figure computes both tables from scratch, along with the same tables for the much smaller S-boxes inside Ascon and Keccak. ChaCha20 is the exception: it has no S-box at all, and gets its nonlinearity from the carries of ordinary addition.</p></div></div>
+  <div><p>The two classic attacks on block ciphers each look for a particular kind of regularity in the S-box, and each kind can be laid out as a table. The figure below computes both tables from scratch, for the AES S-box and for the two much smaller S-boxes inside Ascon and Keccak.</p><p><b>Differential cryptanalysis</b>, published by Eli Biham and Adi Shamir in 1990, studies pairs of inputs. Take two inputs that differ by some pattern of bits <i>a</i> (their XOR), and look at how their outputs differ, the pattern <i>b</i>. If some pair of patterns turned up much more often than others, an attacker could predict how a difference behaves and follow it through the rounds. The <i>difference distribution table</i> counts, for every <i>a</i> and <i>b</i>, how many of the 256 inputs produce that combination. Each row adds up to 256. A perfect S-box would spread every row thinly. In the AES S-box no entry is larger than 4, so the most predictable difference happens for 4 inputs in 256, a probability of 2⁻⁶. That largest entry is called the <i>differential uniformity</i>.</p><p><b>Linear cryptanalysis</b>, published by Mitsuru Matsui in 1993, looks for a different regularity: a combination of input bits whose XOR agrees with some combination of output bits more often than chance. Pick a set of input bits (an input mask) and a set of output bits (an output mask), XOR each set together, and count how often the two results agree across all 256 inputs. For a random table they agree about half the time. The <i>linear approximation table</i> records, for every pair of masks, the number of agreements minus the number of disagreements. Divided by 256, that is the correlation. For AES the largest is 32 / 256, or 2⁻³, which means the best combination agrees 9 times in 16 instead of the 8 that chance would give. Mathematicians call this table the <i>Walsh spectrum</i> of the S-box, because it comes from the Walsh–Hadamard transform, a version of the Fourier transform for functions of bits, and the page computes it with the same fast butterfly algorithm.</p><p>ChaCha20 is the exception among the four ciphers: it has no S-box at all, and gets its nonlinearity from the carries of ordinary addition, whose difference behaviour Helger Lipmaa and Shiho Moriai worked out exactly in 2001.</p></div></div>
   <div class="seg tabs" id="btab"><label><input type="radio" name="b" value="aes" checked>AES S-box, 8-bit</label><label><input type="radio" name="b" value="ascon">Ascon S-box, 5-bit</label><label><input type="radio" name="b" value="chi">Keccak χ, 5-bit</label></div>
   <div class="sbox">
-    <figure><canvas id="ddt" width="256" height="256" aria-label="Difference distribution table heatmap"></canvas><figcaption><b>Difference distribution</b>Rows: input difference <i>a</i>. Columns: output difference <i>b</i>. Brighter means more pairs.</figcaption></figure>
-    <figure><canvas id="lat" width="256" height="256" aria-label="Linear approximation table heatmap"></canvas><figcaption><b>Linear approximation, |Walsh|</b>Rows: input mask. Columns: output mask. Brighter means stronger correlation.</figcaption></figure>
+    <figure><canvas id="ddt" width="256" height="256" aria-label="Difference distribution table heatmap"></canvas><figcaption><b>Difference distribution table</b>Each row is an input difference <i>a</i>, each column an output difference <i>b</i>, and brightness shows how many inputs produce that pair. The bright dot at the top left is the trivial case of no difference at all. An even scatter of faint dots is what you want.</figcaption></figure>
+    <figure><canvas id="lat" width="256" height="256" aria-label="Linear approximation table heatmap"></canvas><figcaption><b>Linear approximation table</b>Each row is an input mask, each column an output mask, and brightness shows how strongly the two combinations of bits agree or disagree. Again, no bright spots apart from the trivial corner is the goal.</figcaption></figure>
     <div><p id="bread" class="m" style="min-height:3em">Point at a table to read one entry.</p>
     <div class="scroll" style="margin-top:14px"><table><thead><tr><th>Measured</th><th>AES</th><th>Ascon</th><th>χ</th></tr></thead><tbody id="bstats"></tbody></table></div></div>
   </div>
+  <dl class="defs">
+    <div><dt>Differential uniformity and best differential probability</dt><dd>The largest entry of the difference table outside the trivial corner, and the same number divided by the table size. Lower is better. AES's 4 out of 256 is the lowest anyone has found for an 8-bit table that can be reversed.</dd></div>
+    <div><dt>Largest linear-table entry and best linear correlation</dt><dd>The largest entry of the linear table outside the trivial corner, and that number divided by the table size. Lower is better. AES's 2⁻³ means the best such combination is right 9 times in 16, where pure chance would give 8.</dd></div>
+    <div><dt>Nonlinearity</dt><dd>How many of the inputs you would have to change before some combination of output bits became a plain XOR of input bits. Higher is better. AES's 112 out of 256 is the best known for an 8-bit table that can be reversed.</dd></div>
+    <div><dt>Algebraic degree</dt><dd>Every output bit can be written as an XOR of ANDs of input bits. The degree is the largest number of bits ANDed together in that formula. A linear function has degree 1; the maximum for a reversible 8-bit table is 7, which AES reaches. The 5-bit S-boxes of Ascon and Keccak have degree 2, which makes them cheap, so they rely on many more rounds.</dd></div>
+    <div><dt>Degree of the inverse</dt><dd>The same measure for the table run backwards, which matters for attacks that work from the ciphertext end.</dd></div>
+    <div><dt>Branch number</dt><dd>Over all pairs of different inputs, the smallest number of changed input bits plus changed output bits. A value of 2 means a one-bit change can sometimes produce a one-bit change on the way out; Ascon's 3 rules that out.</dd></div>
+    <div><dt>Fixed points</dt><dd>Inputs that the table maps to themselves. The second step of the AES S-box, the bit mixing and the added 63, was chosen so there are none. Keccak's χ leaves the all-zero and all-one rows unchanged.</dd></div>
+  </dl>
 </section>
 
 <style>
@@ -270,7 +301,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.4}th,td{t
 </style>
 <section class="band" id="formulas">
   <div class="hd"><h2>How quickly an attacker's work grows</h2>
-  <div><p>On its own, a single S-box is weak protection: a well-chosen difference passes through it with probability 2⁻⁶. The strength of AES comes from forcing every difference through many S-boxes at once. An S-box that a difference passes through is called active, and the designers of AES proved a lower bound on how many active S-boxes any attack must face. Their argument, known as the wide-trail strategy, rests on the MixColumns step: if a column goes in with <i>k</i> changed bytes, at least 5 − <i>k</i> bytes come out changed.</p><p>Put these facts together and you get the formulas below. Every additional round adds active S-boxes, and every active S-box multiplies the probability of a given attack path by at most 2⁻⁶. After four rounds, no single path is likelier than 2⁻¹⁵⁰, far below the 2⁻¹²⁸ chance of simply guessing the key. Move the slider to watch the bounds grow, next to the number of bits that actually differ in your message.</p></div></div>
+  <div><p>On its own, a single S-box is weak protection: a well-chosen difference gets through it in the predicted way with probability 2⁻⁶. A differential attack on the whole cipher needs a <i>trail</i>, a guess of how the difference will look after every round, and it succeeds only if the guess comes true at every S-box the difference passes through. Those S-boxes are called <i>active</i>, and the probabilities multiply: two active S-boxes give at most 2⁻⁶ × 2⁻⁶ = 2⁻¹², three give 2⁻¹⁸, and so on.</p><p>So the question becomes how many S-boxes any trail must activate, and the designers of AES proved a lower bound. Their argument, the wide-trail strategy, rests on MixColumns. Its designers call the guarantee a <i>branch number</i> of 5: if a column goes in with <i>k</i> changed bytes, at least 5 − <i>k</i> bytes come out changed, so a change can never stay small for two rounds in a row. ShiftRows then makes sure the changed bytes land in different columns. From these two facts it follows that any four rounds activate at least 25 S-boxes, and so no trail through four rounds is likelier than 2⁻¹⁵⁰, far below the 2⁻¹²⁸ chance of simply guessing the key. Move the slider to see the bounds grow, next to the number of bits that actually differ in your message.</p></div></div>
   <div class="fx">
     <div><h3>One S-box</h3><p>For any nonzero Δ, the likeliest output difference occurs for at most 4 of 256 inputs.</p><span class="m">max DP = 4/256 = 2⁻⁶
 max |corr| = 2⁻³</span></div>
@@ -279,7 +310,7 @@ A(4)=25=5²
 A(r) ≥ 25⌊r/4⌋ + A(r mod 4)</span></div>
     <div><h3>One attack path</h3><p>Each active S-box multiplies in at most 2⁻⁶. At four rounds no single trail beats 2⁻¹⁵⁰, below 2⁻¹²⁸.</p><span class="m">P(trail) ≤ 2^(−6·A(r))
 |corr(trail)| ≤ 2^(−3·A(r))</span></div>
-    <div><h3>Algebraic degree</h3><p>Each S-box output bit has degree 7 in its input bits; linear steps cannot raise it. Maximum for a 128-bit permutation is 127.</p><span class="m">deg ≤ min(7ʳ, 127)
+    <div><h3>Algebraic degree</h3><p>Each S-box output bit is a formula of degree 7 in its input bits, and the linear steps cannot raise that. Degree multiplies round by round, up to 127, the maximum for a 128-bit cipher.</p><span class="m">deg ≤ min(7ʳ, 127)
 7, 49, 127, 127, …</span></div>
   </div>
   <div class="grow">
@@ -369,7 +400,7 @@ textarea{width:100%;min-height:92px;font:15px/1.4 var(--mono);padding:10px 12px;
 </style>
 <section class="band" id="llm">
   <div class="hd"><h2>What a language model can and can't see in ciphertext</h2>
-  <div><p>Could a large language model read encrypted text? There is a clean theoretical answer. A language model works by predicting the next token from the ones before it, and in 1982 Andrew Yao showed that being unpredictable in exactly this sense, to every efficient predictor, is equivalent to being indistinguishable from random. A secure cipher therefore guarantees that no model, however large, can predict its output better than chance. On ciphertext, a language model's loss is stuck at its maximum.</p><p>That does not make encrypted data invisible. Encryption hides the content of a message but leaves its packaging: the encoding it is stored in, its length, the headers some tools add, and the repetitions that weak modes such as ECB let through. Older ciphers, such as the Caesar shift, also leave the statistics of the language intact. The figures below explore these surface signals. They are an illustration built for this essay, not a measurement of what happens inside any real model.</p></div></div>
+  <div><p>Could a large language model read encrypted text? There is a clean theoretical answer. A language model works by predicting the next token from the ones before it, and in 1982 Andrew Yao showed that being unpredictable in exactly this sense, to every efficient predictor, is equivalent to being indistinguishable from random. A secure cipher therefore guarantees that no model, however large, can predict its output better than chance. On ciphertext, a language model's loss is stuck at its maximum.</p><p>That does not make encrypted data invisible. Encryption hides the content of a message but leaves its packaging: the encoding it is stored in, its length, the headers some tools add, and the repetitions that weak modes such as ECB let through. Encrypted bytes are usually stored as text in one of two encodings: hexadecimal, two characters from 0–9 and a–f per byte, or base64, which writes every three bytes as four characters from an alphabet of 64 letters, digits and symbols. Older ciphers, such as the Caesar shift, which moves every letter a fixed number of places along the alphabet, also leave the statistics of the language intact. The figures below explore these surface signals. They are an illustration built for this essay, not a measurement of what happens inside any real model.</p></div></div>
   <div class="llm">
     <div><h3>How predictable is each kind of text?</h3><p style="margin-top:6px;font-size:15px">An adaptive order-3 character model, the simplest next-token predictor, reads 30 samples of each kind. Bars show its bits per character; the black tick is the ceiling, log₂ of the symbols the kind uses. Ciphertext from a randomized mode stays at or above the ceiling because nothing in it is predictable.</p><div class="pb" id="pbars"></div></div>
     <div><h3>A toy feature space of ciphertexts</h3><p style="margin-top:6px;font-size:15px">Sixteen surface features per sample (alphabet shares, length, letter statistics, decoded-byte statistics, block repeats, headers), standardized and projected onto two principal components. Each label sits at its family's centre.</p>
@@ -465,7 +496,7 @@ footer.band{color:var(--ink);padding-block:clamp(36px,5vw,64px)!important}.foot{
 .sv,#lmap,.fx div,.mets div{box-shadow:0 0 0 1px var(--line)}
 </style>
 <footer class="band" id="refs"><div class="foot"><div><h3>Method</h3><p style="margin-top:10px">All five ciphers run in your browser and were checked against OpenSSL (AES-128, ChaCha20, AES-GCM, ChaCha20-Poly1305), Python's SHA3-256 and the Ascon reference permutation. Maps use classical MDS on Hamming distance over the full state, stretched to fit. Messages enter ChaCha20 in the counter and nonce words, Ascon as the Ascon-AEAD128 nonce, and Keccak as one SHA3-256 block. Avalanche uses 64 random contexts per input bit; distinguishers use 3,000 examples per class; ChaCha20 and Keccak sample 256 output bits. ChaCha20's map shows the internal permutation before the feed-forward. Sample messages and corpus sentences are invented. The S-box section rebuilds every entry from GF(2⁸) inversion and the affine map, and the decryption table runs the real inverse steps. The LWE demo is a toy of dimension 16. The code is for learning, not for protecting data.</p></div>
-<div><h3>References</h3><ol class="refs"><li>C. E. Shannon, &quot;Communication Theory of Secrecy Systems,&quot; Bell System Technical Journal, 1949.</li><li>A. C. Yao, &quot;Theory and Applications of Trapdoor Functions,&quot; FOCS 1982.</li><li>NIST, FIPS 197, Advanced Encryption Standard (AES). <a href="https://csrc.nist.gov/pubs/fips/197/final">Link</a></li><li>Y. Nir and A. Langley, RFC 8439, ChaCha20 and Poly1305 for IETF Protocols, 2018. <a href="https://www.rfc-editor.org/rfc/rfc8439">Link</a></li><li>NIST, SP 800-232, Ascon-Based Lightweight Cryptography Standards, 2025. <a href="https://csrc.nist.gov/pubs/sp/800/232/final">Link</a></li><li>NIST, FIPS 202, SHA-3 Standard, 2015. <a href="https://csrc.nist.gov/pubs/fips/202/final">Link</a></li><li>NIST, SP 800-38D, Galois/Counter Mode (GCM). <a href="https://csrc.nist.gov/pubs/sp/800/38/d/final">Link</a></li><li>NIST, FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard, 2024. <a href="https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.203.pdf">Link</a></li><li>O. Regev, &quot;On Lattices, Learning with Errors, Random Linear Codes, and Cryptography,&quot; STOC 2005.</li><li>A. Popov, RFC 7465, Prohibiting RC4 Cipher Suites, 2015. <a href="https://www.rfc-editor.org/rfc/rfc7465">Link</a></li><li>I. Mantin and A. Shamir, &quot;A Practical Attack on Broadcast RC4,&quot; FSE 2001. <a href="https://link.springer.com/chapter/10.1007/3-540-45473-X_13">Link</a></li><li>H. Lipmaa and S. Moriai, &quot;Efficient Algorithms for Computing Differential Properties of Addition,&quot; FSE 2001.</li><li>P. Derbez, P.-A. Fouque and J. Jean, improved key recovery on 7-round AES, IACR ePrint 2012/477. <a href="https://eprint.iacr.org/2012/477">Link</a></li><li>M. Nasr and N. Carlini, &quot;Cryptanalysis of 7-Round AES via the Algebraic Structure of its S-box,&quot; Anthropic. <a href="https://www-cdn.anthropic.com/c88771e1bf5ee8885349eed05e5484c0e5f7e02b/aes_mobius_bridge.pdf">Link</a></li><li>Key recovery on 7- and 7.5-round ChaCha, IACR ePrint 2026/1837. <a href="https://eprint.iacr.org/2026/1837.pdf">Link</a></li><li>Xu et al., 7-round ChaCha key recovery, IACR ToSC 2024(2). <a href="https://doi.org/10.46586/tosc.v2024.i2.166-189">Link</a></li><li>Key recovery on 7-round Ascon initialization, IACR. <a href="https://www.iacr.org/news/item/25912">Link</a></li><li>A. Gohr, &quot;Improving Attacks on Round-Reduced Speck32/64 Using Deep Learning,&quot; CRYPTO 2019. <a href="https://eprint.iacr.org/2019/037">Link</a></li><li>N. Mouha, Q. Wang, D. Gu and B. Preneel, &quot;Differential and Linear Cryptanalysis Using Mixed-Integer Linear Programming,&quot; Inscrypt 2011. <a href="https://lirias.kuleuven.be/retrieve/333686">Link</a></li><li>T. Bricken et al., &quot;Towards Monosemanticity,&quot; Transformer Circuits, 2023. <a href="https://transformer-circuits.pub/2023/monosemantic-features/">Link</a></li><li>R. T. McCoy et al., &quot;Embers of Autoregression,&quot; PNAS, 2024. <a href="https://doi.org/10.1073/pnas.2322420121">Link</a></li><li>J. X. Morris et al., &quot;Text Embeddings Reveal (Almost) As Much As Text,&quot; EMNLP 2023. <a href="https://arxiv.org/abs/2310.06816">Link</a></li><li>J. Sohl-Dickstein et al., &quot;Deep Unsupervised Learning using Nonequilibrium Thermodynamics,&quot; ICML 2015. <a href="https://arxiv.org/abs/1503.03585">Link</a></li><li>J. Ho, A. Jain and P. Abbeel, &quot;Denoising Diffusion Probabilistic Models,&quot; NeurIPS 2020. <a href="https://arxiv.org/abs/2006.11239">Link</a></li><li>J. Song, C. Meng and S. Ermon, &quot;Denoising Diffusion Implicit Models,&quot; ICLR 2021. <a href="https://arxiv.org/abs/2010.02502">Link</a></li></ol></div></div></footer>
+<div><h3>References</h3><ol class="refs"><li>C. E. Shannon, &quot;Communication Theory of Secrecy Systems,&quot; Bell System Technical Journal, 1949.</li><li>A. C. Yao, &quot;Theory and Applications of Trapdoor Functions,&quot; FOCS 1982.</li><li>NIST, FIPS 197, Advanced Encryption Standard (AES). <a href="https://csrc.nist.gov/pubs/fips/197/final">Link</a></li><li>Y. Nir and A. Langley, RFC 8439, ChaCha20 and Poly1305 for IETF Protocols, 2018. <a href="https://www.rfc-editor.org/rfc/rfc8439">Link</a></li><li>NIST, SP 800-232, Ascon-Based Lightweight Cryptography Standards, 2025. <a href="https://csrc.nist.gov/pubs/sp/800/232/final">Link</a></li><li>NIST, FIPS 202, SHA-3 Standard, 2015. <a href="https://csrc.nist.gov/pubs/fips/202/final">Link</a></li><li>NIST, SP 800-38D, Galois/Counter Mode (GCM). <a href="https://csrc.nist.gov/pubs/sp/800/38/d/final">Link</a></li><li>NIST, FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard, 2024. <a href="https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.203.pdf">Link</a></li><li>O. Regev, &quot;On Lattices, Learning with Errors, Random Linear Codes, and Cryptography,&quot; STOC 2005.</li><li>A. Popov, RFC 7465, Prohibiting RC4 Cipher Suites, 2015. <a href="https://www.rfc-editor.org/rfc/rfc7465">Link</a></li><li>I. Mantin and A. Shamir, &quot;A Practical Attack on Broadcast RC4,&quot; FSE 2001. <a href="https://link.springer.com/chapter/10.1007/3-540-45473-X_13">Link</a></li><li>E. Biham and A. Shamir, &quot;Differential Cryptanalysis of DES-like Cryptosystems,&quot; CRYPTO 1990; Journal of Cryptology, 1991.</li><li>M. Matsui, &quot;Linear Cryptanalysis Method for DES Cipher,&quot; EUROCRYPT 1993.</li><li>A. F. Webster and S. E. Tavares, &quot;On the Design of S-Boxes,&quot; CRYPTO 1985.</li><li>H. Lipmaa and S. Moriai, &quot;Efficient Algorithms for Computing Differential Properties of Addition,&quot; FSE 2001.</li><li>P. Derbez, P.-A. Fouque and J. Jean, improved key recovery on 7-round AES, IACR ePrint 2012/477. <a href="https://eprint.iacr.org/2012/477">Link</a></li><li>M. Nasr and N. Carlini, &quot;Cryptanalysis of 7-Round AES via the Algebraic Structure of its S-box,&quot; Anthropic. <a href="https://www-cdn.anthropic.com/c88771e1bf5ee8885349eed05e5484c0e5f7e02b/aes_mobius_bridge.pdf">Link</a></li><li>Key recovery on 7- and 7.5-round ChaCha, IACR ePrint 2026/1837. <a href="https://eprint.iacr.org/2026/1837.pdf">Link</a></li><li>Xu et al., 7-round ChaCha key recovery, IACR ToSC 2024(2). <a href="https://doi.org/10.46586/tosc.v2024.i2.166-189">Link</a></li><li>Key recovery on 7-round Ascon initialization, IACR. <a href="https://www.iacr.org/news/item/25912">Link</a></li><li>A. Gohr, &quot;Improving Attacks on Round-Reduced Speck32/64 Using Deep Learning,&quot; CRYPTO 2019. <a href="https://eprint.iacr.org/2019/037">Link</a></li><li>N. Mouha, Q. Wang, D. Gu and B. Preneel, &quot;Differential and Linear Cryptanalysis Using Mixed-Integer Linear Programming,&quot; Inscrypt 2011. <a href="https://lirias.kuleuven.be/retrieve/333686">Link</a></li><li>T. Bricken et al., &quot;Towards Monosemanticity,&quot; Transformer Circuits, 2023. <a href="https://transformer-circuits.pub/2023/monosemantic-features/">Link</a></li><li>R. T. McCoy et al., &quot;Embers of Autoregression,&quot; PNAS, 2024. <a href="https://doi.org/10.1073/pnas.2322420121">Link</a></li><li>J. X. Morris et al., &quot;Text Embeddings Reveal (Almost) As Much As Text,&quot; EMNLP 2023. <a href="https://arxiv.org/abs/2310.06816">Link</a></li><li>J. Sohl-Dickstein et al., &quot;Deep Unsupervised Learning using Nonequilibrium Thermodynamics,&quot; ICML 2015. <a href="https://arxiv.org/abs/1503.03585">Link</a></li><li>J. Ho, A. Jain and P. Abbeel, &quot;Denoising Diffusion Probabilistic Models,&quot; NeurIPS 2020. <a href="https://arxiv.org/abs/2006.11239">Link</a></li><li>J. Song, C. Meng and S. Ermon, &quot;Denoising Diffusion Implicit Models,&quot; ICLR 2021. <a href="https://arxiv.org/abs/2010.02502">Link</a></li></ol></div></div></footer>
 <script id="lib">
 /* ===== shared bit helpers ===== */
 const popc = x => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24; };
@@ -746,39 +777,15 @@ const toBytes = w => { const o = []; for (const v of w) o.push(v & 255, v >>> 8 
 
 /* ================= latent map ================= */
 const W = {
-  aes: (r, bad) => r === 0 ? ['Input block', 'The 96 plaintexts as loaded. Messages of one kind share byte patterns, so they form three clusters. Each line joins a point to its nearest neighbour in Hamming distance.']
-    : r === 1 ? ['After round 1', 'One round confines a byte difference to one column, four of sixteen bytes. Most of each state is still shaped by its plaintext and the clusters hold.']
-    : r === 2 ? ['After round 2', 'ShiftRows sent those four bytes to four columns and MixColumns filled them. Every output bit now depends on every input bit, and neighbours are chance.']
-    : r < 7 ? [`After round ${r}`, 'Progress you cannot see: the wide-trail bound. Any differential or linear trail over four rounds activates at least 25 S-boxes, so none has probability above 2⁻¹⁵⁰.']
-    : r === 7 ? ['After round 7', 'The frontier of published attacks on AES-128. The best seven-round key recoveries need around 2⁹⁹ time and 2¹⁰⁵ chosen plaintexts.']
-    : r < 10 ? [`After round ${r}`, 'Security margin. Past seven rounds the only known attacks are bicliques, which beat exhaustive search by about two bits even on all ten rounds.']
-    : r === 10 ? ['Ciphertext', 'The last round skips MixColumns. It is linear and keyless, so it would add nothing an attacker could not strip off. Keep dragging to decrypt.']
-    : bad ? (r === 20 ? ['Not the plaintext', 'One wrong key bit out of 128 and nothing comes back. A nearly right key is as useless as a random one.'] : [`Round ${21 - r} undone, wrong key`, 'This key differs from the right one in a single bit. Every inverse step runs, on the wrong values, and the states stay noise.'])
-    : r < 19 ? [`Round ${21 - r} undone`, 'The key runs each step backwards: XOR the round key, inverse MixColumns, shift rows right, inverse S-box. Still noise, because the structure only returns near the end.']
+  aes: (r, bad) => r <= 2 || r >= 7 && r <= 10 ? [["Input block", "The 96 messages as they enter the cipher. Messages of one kind share many of their bytes, so they form three clusters. Each line joins a point to its nearest neighbour, the point whose state differs from it in the fewest bits."], ["After round 1", "One round has passed. A difference in one byte has spread to the four bytes of its column, but the other twelve bytes are untouched, so each state still looks a lot like its message and the clusters hold."], ["After round 2", "ShiftRows moved those four bytes into four different columns, and MixColumns spread each of them across its new column. Every bit of the state now depends on every bit of the message, and which point sits next to which is down to chance."], null, null, null, null, ["After round 7", "Seven rounds is as far as published attacks on AES-128 reach. Even then they need about 2\u2079\u2079 operations and 2\u00b9\u2070\u2075 specially chosen messages, far beyond anything practical."], ["After round 8", "Security margin. Against all ten rounds, the best known attack is only about four times faster than trying every possible key."], ["After round 9", "Security margin. Against all ten rounds, the best known attack is only about four times faster than trying every possible key."], ["Ciphertext", "The last round skips MixColumns. That step involves no key, so an attacker could simply undo it, and leaving it out costs nothing. Keep dragging to decrypt."]][r]
+    : r < 7 ? [`After round ${r}`, "Nothing changes on the map, but the cipher keeps getting stronger. AES is built so that any attempt to trace a difference through four rounds must pass through at least 25 S-boxes, which makes every such path less likely than one chance in 2\u00b9\u2075\u2070."]
+    : bad ? (r === 20 ? ['Not the plaintext', 'One wrong key bit out of 128, and nothing comes back. A key that is almost right is as useless as a random one.'] : [`Round ${21 - r} undone, with the wrong key`, "This key differs from the right one in a single bit. Every reverse step still runs, but on the wrong values, so the states stay noise."])
+    : r < 19 ? [`Round ${21 - r} undone`, "XOR the round key back out, undo MixColumns, shift the rows back, and look each byte up in the reverse S-box. The states are still noise, because the structure only returns near the end."]
     : r === 19 ? ['Round 2 undone', 'The groups are back, one round before the end.']
-    : ['Plaintext again', 'Encryption never destroyed the pattern. It spread it over all 128 bits, and only the key gathers it up again.'],
-  chacha: r => r === 0 ? ['Input matrix', 'Four constants, eight key words, then counter and nonce. The 96 messages occupy words 12 to 15, standing in for 96 counter and nonce values, so only 128 of 512 bits differ between points.']
-    : r === 1 ? ['After round 1, columns', 'Each quarter-round mixed one column, and each column holds one varying word. Differences reach every word, but through four separate ARX chains.']
-    : r === 2 ? ['After round 2, diagonals', 'One double round. Mean distance is already half the state, yet many neighbours still share a kind, because carries move information slowly.']
-    : r === 3 ? ['After round 3', 'Neighbourhoods are chance. Each output bit flips with probability near ½, though correlated bit pairs survive that only differential-linear analysis can find.']
-    : r < 7 ? [`After round ${r}`, 'The probabilistic neutral bits and differential-linear distinguishers of ChaCha cryptanalysis work in this range. None of it shows on a two-dimensional map.']
-    : r === 7 ? ['After round 7', 'The furthest published key recovery on ChaCha, with time estimates from 2¹⁸⁹ down to 2¹⁴² in a 2026 preprint. ChaCha8 and ChaCha12 keep a margin; ChaCha20 adds far more.']
-    : r < 20 ? [`After round ${r}`, 'Margin. ChaCha20 runs ten double rounds, and every published attack stops before round eight.']
-    : ['After round 20', 'The permutation is invertible. The keystream block adds the input matrix back, which turns this bijection into a one-way function of the key.'],
-  ascon: r => r === 0 ? ['Initialization state', 'IV in x₀, key in x₁ and x₂, nonce in x₃ and x₄, as in Ascon-AEAD128. The messages sit in the nonce words, so 128 of 320 bits vary.']
-    : r === 1 ? ['After round 1', 'The S-box layer copied nonce differences into all five words at the same bit positions, and the linear layer spread each word along itself. Each bit has reached only a few positions.']
-    : r === 2 ? ['After round 2', 'Average distance is near half the state, but only about a third of input-to-output bit pairs are connected yet, and some clusters survive.']
-    : r === 3 ? ['After round 3', 'Neighbourhoods reach chance. Almost every input bit now reaches almost every output bit; full dependence arrives at round 4.']
-    : r < 7 ? [`After round ${r}`, 'Initialization runs 12 rounds; data blocks get only 8, because between blocks the attacker never sees the capacity.']
-    : r === 7 ? ['After round 7', 'Published key recovery on Ascon initialization reaches 7 of these 12 rounds, the best near 2⁹⁶ time with 2⁶⁴ data.']
-    : r < 12 ? [`After round ${r}`, 'Security margin for the initialization.']
-    : ['After p¹²', 'Ascon-AEAD128 now XORs the key into the last two words again, so recovering this state alone would not hand over the key.'],
-  keccak: r => r === 0 ? ['One SHA3-256 block', '16 message bytes, the 0x06 … 0x80 padding, then zeros. The messages differ in at most 128 of 1600 bits, so this map is almost all message.']
-    : r === 1 ? ['After round 1', 'θ turned each flipped bit into 11, ρ and π scattered them, χ made them nonlinear. About 30% of the bits differ on average.']
-    : r === 2 ? ['After round 2', 'Average distance is half the state, but fewer than half of input-to-output bit pairs are connected, and most nearest neighbours still share a kind.']
-    : r === 3 ? ['After round 3', 'Full dependence: every sampled output bit reacts to every message bit, and the map has no structure left.']
-    : r < 24 ? [`After round ${r}`, 'Margin. Published attacks on reduced Keccak stop far short of 24 rounds.']
-    : ['After 24 rounds', 'SHA3-256 outputs the first 256 bits. The 512-bit capacity is never output, which sets generic sponge attacks at 2²⁵⁶ work.']
+    : ['The plaintext again', 'Encryption never destroyed the pattern. It spread it across all 128 bits, and only the key can gather it up again.'],
+  chacha: r => r <= 3 ? [["Input state", "ChaCha20 arranges its state as a 4 \u00d7 4 grid of 32-bit words: four fixed constants, eight words of key, a block counter and a nonce, a number used once per message. Here the 96 messages fill the counter and nonce words, so only 128 of the 512 bits differ from one point to the next."], ["After round 1, a column round", "Each quarter-round mixed the four words of one column. Every column holds one of the varying words, so differences now reach all sixteen words, but each column has only been mixed with itself."], ["After round 2, a diagonal round", "A column round followed by a diagonal round has mixed every word with words from every column. On average half the bits already differ, yet many neighbours still share a kind, because addition passes information upward only one carry at a time."], ["After round 3", "Which point sits next to which is now down to chance, and each output bit flips with probability close to one half. Faint statistical links between pairs of bits survive a little longer, and those are what attacks on ChaCha go after."]][r] : r < 7 ? [`After round ${r}`, "The faint patterns that published attacks rely on still exist at this depth, but they are far too weak to show on a map."] : r === 7 ? ["After round 7", "Seven rounds is as far as published key-recovery attacks on ChaCha reach, at a cost between 2\u00b9\u2074\u00b2 and 2\u00b9\u2078\u2079 operations. Reduced versions with 8 or 12 rounds are still considered safe, and ChaCha20 runs twenty."] : r < 20 ? [`After round ${r}`, "Security margin. ChaCha20 runs twenty rounds, and every published attack stops before round eight."] : ["After round 20", "This internal shuffle could be run backwards by anyone. The real cipher adds the original grid back at the end, which makes the output impossible to reverse without the key."],
+  ascon: r => r <= 3 ? [["Initialization state", "Ascon keeps five 64-bit words: a fixed starting value, two words of key and two words of nonce, as in the Ascon-AEAD128 standard. The messages fill the nonce words here, so 128 of the 320 bits vary."], ["After round 1", "The substitution layer copied each nonce difference into all five words at the same bit positions, and the linear layer spread each word along itself. Each changed bit has reached only a few positions so far."], ["After round 2", "On average half the bits now differ, but only about a third of the input bits can yet influence any given output bit, so some clusters survive."], ["After round 3", "Which point sits next to which is now down to chance. Almost every input bit reaches almost every output bit, and full dependence arrives at round 4."]][r] : r < 7 ? [`After round ${r}`, "Ascon runs 12 rounds when it starts a message, but only 8 between blocks of data, because an attacker never sees most of the state at that point."] : r === 7 ? ["After round 7", "Published key-recovery attacks on Ascon reach 7 of these 12 starting rounds, the best at around 2\u2079\u2076 operations."] : r < 12 ? [`After round ${r}`, "Security margin for the start of each message."] : ["After 12 rounds", "Ascon-AEAD128 now mixes the key into the state a second time, so even someone who learned this state would not immediately have the key."],
+  keccak: r => r <= 3 ? [["One SHA3-256 block", "Keccak keeps 1600 bits, arranged as 25 lanes of 64. To hash a short message, SHA3-256 writes it into the first lanes, adds standard padding bytes and leaves the rest zero. The messages differ in at most 128 of the 1600 bits, so this first map is dominated by the messages themselves."], ["After round 1", "\u03b8 turned each flipped bit into 11, \u03c1 and \u03c0 moved them to new places, and \u03c7 combined neighbouring bits nonlinearly. About 30% of the bits now differ on average."], ["After round 2", "On average half the bits now differ, but fewer than half of the input bits can yet reach any given output bit, and most nearest neighbours still share a kind."], ["After round 3", "Every output bit now depends on every message bit, and the map has no structure left."]][r] : r < 24 ? [`After round ${r}`, "Security margin. Published attacks on shortened versions of Keccak stop far short of 24 rounds."] : ["After 24 rounds", "SHA3-256 outputs only the first 256 bits of this state. The other 512 bits, called the capacity, are never revealed, and that hidden part is what protects the hash against general-purpose attacks."]
 };
 let MW = 600, MH = 400, cur = null, raf = 0, timer = 0;
 const SH = ['M-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0', 'M-4.6-4.6h9.2v9.2h-9.2z', 'M0-6L6 4.6H-6z'], map = $('map');
@@ -822,24 +829,96 @@ const sizer = new ResizeObserver(() => { MW = map.clientWidth; MH = map.clientHe
 
 /* ================= round functions, one operation at a time ================= */
 const OPS = {
-  in: ['Input', 'The two states before anything runs. They differ only in the lowest bit of the first message byte.', ''],
-  ark0: ['AddRoundKey, whitening', 'XOR the first round key k₀ into the state. Without it the first SubBytes would be a public, invertible map anyone could peel off.', 's ← s ⊕ k₀'],
-  sb: ['SubBytes', 'Each byte goes through inversion in GF(2⁸) followed by an affine map over GF(2). Inversion gives differential uniformity 4 and best linear correlation 2⁻³. A one-bit difference becomes a multi-bit difference in the same byte, but nothing leaves its byte.', 'S(x) = A · x⁻¹ ⊕ 0x63   in GF(2)[t]/(t⁸+t⁴+t³+t+1),  0⁻¹ := 0'],
-  sr: ['ShiftRows', 'Row r rotates left by r bytes. Pure transposition, so the difference count cannot change, but the four bytes of each column now sit in four different columns.', 's[r][c] ← s[r][(c + r) mod 4]'],
-  mc: ['MixColumns', 'Each column is multiplied by an MDS matrix with branch number 5: a column with k ≥ 1 active input bytes has at least 5 − k active output bytes. With ShiftRows this gives the wide-trail bound of 25 active S-boxes over any four rounds.', 'col ← circ(02, 03, 01, 01) · col   over GF(2⁸)'],
-  ark: ['AddRoundKey', 'XOR round key k_r. The schedule derives the round keys with SubWord, RotWord and round constants; this XOR is the only place key material meets the state, and it cannot change the difference.', 's ← s ⊕ k_r'],
-  col: ['Column quarter-round', 'Addition mod 2³² is the only nonlinear part: bit i of a sum depends on every lower bit through the carry, so differences climb within a word and the rotations bring them back down. Odd rounds act on columns. Outlined: the four words in this quarter-round.', 'a += b; d ^= a; d <<<= 16\nc += d; b ^= c; b <<<= 12\na += b; d ^= a; d <<<= 8\nc += d; b ^= c; b <<<= 7'],
-  diag: ['Diagonal quarter-round', 'The same quarter-round on the diagonals. A column round plus a diagonal round is a double round; ChaCha20 runs ten. Every step is invertible, so the 512-bit permutation is a bijection. Outlined: the four words in this quarter-round.', '(0,5,10,15) (1,6,11,12) (2,7,8,13) (3,4,9,14)'],
-  pc: ['p_C, constant addition', 'XOR the round constant into the low byte of x₂. A different constant each round breaks the symmetry between rounds that slide and invariant-subspace attacks need. Being an XOR, it cannot change the difference.', 'x₂ ← x₂ ⊕ c_r,   c_r = (0xf − r) ‖ r'],
-  ps: ['p_S, substitution layer', 'The 5-bit S-box acts on all 64 bit-columns at once, one bit from each word, implemented bitsliced. It is Keccak\'s χ with linear layers before and after: degree 2, differential uniformity 8, branch number 3. It mixes the five words but keeps every bit in its column.', 'x₀ ^= x₄; x₄ ^= x₃; x₂ ^= x₁\ntᵢ = ¬xᵢ ∧ xᵢ₊₁;  xᵢ ^= tᵢ₊₁\nx₁ ^= x₀; x₀ ^= x₄; x₃ ^= x₂; x₂ = ¬x₂'],
-  pl: ['p_L, linear layer', 'Each word is XORed with two rotations of itself. It moves bits along a word but never between words, so p_S and p_L work on orthogonal axes and need each other.', 'Σᵢ(xᵢ) = xᵢ ⊕ (xᵢ ⋙ r₁) ⊕ (xᵢ ⋙ r₂)\n(19,28) (61,39) (1,6) (10,17) (7,41)'],
-  theta: ['θ, column parity', 'Each bit absorbs the parities of two neighbouring columns, so one flipped bit becomes 11. A difference with even parity in every column passes untouched: the column-parity kernel, where Keccak\'s lowest-weight trails live.', 'a[x][y][z] ^= ⊕ᵧ a[x−1][y][z] ⊕ ⊕ᵧ a[x+1][y][z−1]'],
-  rho: ['ρ, lane rotation', 'Each lane rotates by its own triangular-number offset mod 64, so bits that θ left in one slice move to different depths. A rotation, so the count is unchanged.', 'a[x][y] ← a[x][y] ⋘ r[x][y],   r = (t+1)(t+2)/2 mod 64'],
-  pi: ['π, lane transposition', 'Lane (x, y) moves to (y, 2x + 3y). With ρ it scatters neighbouring bits across the state before the nonlinear step.', 'a[y][2x+3y] ← a[x][y]'],
-  chi: ['χ, the nonlinear step', 'On each 5-bit row. Degree 2, inverse degree 3, differential uniformity 8. The only operation in Keccak-f that is not linear over GF(2).', 'aₓ ← aₓ ⊕ (¬aₓ₊₁ ∧ aₓ₊₂)'],
-  iota: ['ι, round constant', 'XOR a constant into lane (0, 0). Every other step commutes with rotation along z; ι breaks that symmetry.', 'a[0][0] ^= RC[r]'],
-  ksa: ['Key scheduling', 'One pass over the table, swapping S[i] with a position chosen by the key. The flipped key bit changes j at its first use, and every later swap carries the difference along.', 'j ← j + S[i] + K[i mod ℓ];  swap(S[i], S[j])'],
-  prga: ['Keystream generation', 'The state is a permutation plus two indices, about 1,700 bits. Because key scheduling makes only one pass, early outputs still correlate with the key.', 'i ← i + 1;  j ← j + S[i];  swap(S[i], S[j])\noutput S[S[i] + S[j]]']
+ "in": [
+  "Before the first step",
+  "The two copies before anything runs. They differ only in the lowest bit of the first message byte.",
+  ""
+ ],
+ "ark0": [
+  "AddRoundKey, before round 1",
+  "XOR, written ⊕, combines two strings of bits position by position: equal bits give 0 and different bits give 1. Here the first round key is XORed into the state. Without this step the first SubBytes would act on the message directly, and since the S-box is public, anyone could undo it.",
+  "state ← state ⊕ round key 0"
+ ],
+ "sb": [
+  "SubBytes",
+  "Every byte is replaced using the S-box, a fixed table of 256 entries explained in part two. It is the only step in AES that is not linear. Watch the count: a difference stays inside its own byte, but one changed bit usually becomes several.",
+  "each byte b ← S-box[b]"
+ ],
+ "sr": [
+  "ShiftRows",
+  "The state is a 4 × 4 grid of bytes. Row 0 stays where it is, row 1 rotates one place to the left, row 2 two places and row 3 three. No byte changes its value, so the count stays the same, but bytes that shared a column now sit in four different columns.",
+  "row r moves r places to the left"
+ ],
+ "mc": [
+  "MixColumns",
+  "Each column of four bytes is replaced by a fixed combination of all four, using the byte arithmetic of GF(2⁸) explained in part two. The combination is chosen so that changing any one byte of a column changes all four of them. This is the step where a difference spreads.",
+  "new column = fixed 4 × 4 matrix × old column"
+ ],
+ "ark": [
+  "AddRoundKey",
+  "The round key for this round is XORed into the state. AES stretches the 16-byte key into eleven round keys, one for each round plus one at the start, and this is the only place the key is used. Both copies get the same key, so this step cannot change where they differ.",
+  "state ← state ⊕ round key r"
+ ],
+ "col": [
+  "Column quarter-round",
+  "ChaCha20 uses only three operations on 32-bit words: addition, XOR, and rotation, which shifts the bits of a word around in a circle. Addition is the one that mixes bits, because carries pass information from lower bits to higher ones. A quarter-round applies all three to four words, and in this round it works down the columns of the grid. The outlined words are the four in use.",
+  "a += b; d ^= a; d <<<= 16\nc += d; b ^= c; b <<<= 12\na += b; d ^= a; d <<<= 8\nc += d; b ^= c; b <<<= 7"
+ ],
+ "diag": [
+  "Diagonal quarter-round",
+  "The same quarter-round, now applied along the diagonals of the grid, so that words from different columns get mixed together. A column round followed by a diagonal round is called a double round, and ChaCha20 runs ten of them. The outlined words are the four in use.",
+  "diagonals: (0, 5, 10, 15) (1, 6, 11, 12) (2, 7, 8, 13) (3, 4, 9, 14)"
+ ],
+ "pc": [
+  "Round constant",
+  "Ascon's state is five 64-bit words, drawn here as five rows. This step XORs a different constant into the third word in every round, so that no two rounds are exactly alike. Identical rounds would let an attacker line one round up against the next. XORing a constant into both copies cannot change where they differ.",
+  "x₂ ← x₂ ⊕ constant for round r"
+ ],
+ "ps": [
+  "Substitution layer",
+  "Ascon's S-box works on 5 bits at a time: one bit from each of the five words, all at the same position. All 64 positions are processed at once. The step mixes the five words with each other, but a bit never moves to another position. The S-box is built from Keccak's χ step with simple linear steps before and after.",
+  "each column of 5 bits ← a 32-entry table, computed with AND, NOT and XOR"
+ ],
+ "pl": [
+  "Linear layer",
+  "Each word is XORed with two rotated copies of itself, with different rotation amounts for each word. This spreads bits along a word but never between words, the mirror image of the substitution layer. Each layer needs the other: one mixes across the words, the other along them.",
+  "xᵢ ← xᵢ ⊕ (xᵢ rotated by r₁) ⊕ (xᵢ rotated by r₂)"
+ ],
+ "theta": [
+  "θ (theta)",
+  "Keccak's state is 25 lanes of 64 bits, drawn as a 5 × 5 grid of tiles. θ works out the parity of each column of the state, meaning the XOR of its bits, and adds the parities of the two neighbouring columns to every bit. A single flipped bit therefore becomes 11. The weakness is that a difference with an even number of flipped bits in every column passes through θ unchanged.",
+  "each bit ⊕= parity of the column on its left ⊕ parity of the column on its right"
+ ],
+ "rho": [
+  "ρ (rho)",
+  "Each lane is rotated by its own fixed amount, so that bits θ left side by side end up far apart. Rotation moves bits without changing them, so the count stays the same.",
+  "lane (x, y) rotated by a fixed offset"
+ ],
+ "pi": [
+  "π (pi)",
+  "The 25 lanes are rearranged in a fixed pattern, with lane (x, y) moving to position (y, 2x + 3y). Together with ρ, this scatters neighbouring bits across the state before the nonlinear step.",
+  "lane (x, y) moves to (y, 2x + 3y)"
+ ],
+ "chi": [
+  "χ (chi)",
+  "The only nonlinear step in Keccak. It works on rows of 5 bits: each bit is flipped if the next bit is 0 and the one after it is 1. That AND between bits is what makes the step nonlinear.",
+  "aₓ ← aₓ ⊕ (NOT aₓ₊₁ AND aₓ₊₂)"
+ ],
+ "iota": [
+  "ι (iota)",
+  "XOR a round constant into one lane. Every other step treats all 64 depths of the state alike; this one breaks that symmetry, so the state cannot settle into a repeating pattern.",
+  "lane (0, 0) ⊕= constant for round r"
+ ],
+ "ksa": [
+  "Key scheduling",
+  "RC4's state is a shuffled list of the numbers 0 to 255. Key scheduling walks through the list once, swapping each entry with another one chosen by the key. A one-bit change in the key changes one of those choices, and every later swap carries the difference further.",
+  "j ← j + S[i] + key[i]; swap S[i] and S[j]"
+ ],
+ "prga": [
+  "Keystream generation",
+  "Each step swaps two entries and outputs one byte, which is XORed with the message. Because key scheduling makes only one pass, the first outputs still depend on the key in ways that can be detected: the second output byte is 0 twice as often as it should be.",
+  "i ← i + 1; j ← j + S[i]; swap S[i] and S[j]; output S[S[i] + S[j]]"
+ ]
 };
 let T = null;
 function stepBuild() {
@@ -885,8 +964,8 @@ function stepShow() {
   const R = id === 'rc4' ? null : T.R;
   $('wd').textContent = `${T.w[i]} bits differ`.replace(' bits', id === 'rc4' ? ' positions' : ' bits');
   $('wh').textContent = id === 'rc4' ? (m.id === 'in' ? 'Before key scheduling' : m.id === 'ksa' ? `Key scheduling, i = ${m.k}, step ${i} of ${T.A.length - 1}` : `Keystream byte ${m.k}, step ${i} of ${T.A.length - 1}`) : (m.id === 'in' ? 'Before round 1' : `Round ${m.r} of ${R}, step ${i} of ${T.A.length - 1}`);
-  $('opn').textContent = m.id === 'ark' && m.r === 10 ? 'AddRoundKey, last round' : t;
-  $('opt').textContent = m.id === 'ark' && m.r === 10 ? 'Round 10 has no MixColumns: it is linear and keyless, so it would add nothing an attacker could not strip off. This last key addition yields the ciphertext.' : x;
+  $('opn').textContent = m.id === 'ark' && m.r === 10 ? 'AddRoundKey, the last step' : t;
+  $('opt').textContent = m.id === 'ark' && m.r === 10 ? 'Round 10 has no MixColumns, because that step uses no key and an attacker could simply undo it. This last key addition produces the ciphertext.' : x;
   $('opf').textContent = f; $('opf').hidden = !f;
   [...$('sbars').children].forEach((e, k) => e.classList.toggle('on', k === i));
   $('sbars').setAttribute('aria-valuenow', i); $('sbars').setAttribute('aria-valuetext', `step ${i}, ${T.w[i]} differ`);
@@ -914,9 +993,9 @@ const SBX = { aes: sboxStats(SB, 8), ascon: sboxStats(ASBOX, 5), chi: sboxStats(
 for (const [k, S] of [['aes', SB], ['ascon', ASBOX], ['chi', CHI]]) SBX[k].ideg = sboxStats(invOf([...S]), Math.log2(S.length)).deg;
 const p2 = (v, N) => { const l = Math.log2(v / N); return Number.isInteger(l) ? `2${sup(l)}` : (v / N).toFixed(3); };
 $('bstats').innerHTML = [
-  ['Differential uniformity δ', s => s.du], ['Best differential probability', s => p2(s.du, s.N)], ['Largest |Walsh| entry', s => s.lin],
+  ['Differential uniformity δ', s => s.du], ['Best differential probability', s => p2(s.du, s.N)], ['Largest linear-table entry', s => s.lin],
   ['Best linear correlation', s => p2(s.lin, s.N)], ['Nonlinearity', s => s.nl], ['Algebraic degree', s => s.deg], ['Degree of the inverse', s => s.ideg],
-  ['Differential branch number', s => s.br], ['Fixed points', s => s.fix]
+  ['Branch number', s => s.br], ['Fixed points', s => s.fix]
 ].map(([n, f]) => `<tr><th>${n}</th>${['aes', 'ascon', 'chi'].map(k => `<td class="n">${f(SBX[k])}</td>`).join('')}</tr>`).join('');
 function sboxDraw() {
   const s = SBX[st.b], N = s.N, lo = col('--deep'), hi = [255, 255, 255];
@@ -1148,20 +1227,20 @@ $('sgrid').onclick = e => { const b = e.target.closest('button'); if (b) { st.sx
 function sboxShow() {
   const x = st.sx, D = st.sd, y = SB[x], y2 = SB[x ^ D];
   [...$('sgrid').children].forEach((b, i) => { b.className = i === x ? 'x' : i === (x ^ D) ? 'y' : ''; });
-  $('chain').innerHTML = `<span>x</span><b>${hex(x)}</b><span>${x ? 'invert in GF(2⁸)' : '0 has no inverse; it stays'}</span><b>${hex(GINV[x])}</b><span>affine map, then ⊕ 63</span><b>${hex(y)}</b>`;
+  $('chain').innerHTML = `<span>x</span><b>${hex(x)}</b><span>${x ? 'invert in GF(2⁸)' : '0 has no inverse; it stays 0'}</span><b>${hex(GINV[x])}</b><span>mix its bits, then ⊕ 63</span><b>${hex(y)}</b>` + (x ? `<p class="note" style="flex-basis:100%;margin-top:6px">Check: ${hex(x)} × ${hex(GINV[x])} = ${hex(gmul8(x, GINV[x]))} in GF(2⁸), so ${hex(GINV[x])} really is the inverse of ${hex(x)}.</p>` : '');
   $('xb').innerHTML = Array.from({ length: 8 }, (_, k) => { const bit = 7 - k, on = D >> bit & 1; return `<button data-b="${bit}" aria-pressed="${!!on}" aria-label="Bit ${bit} of x${on ? ', in Δ' : ''}">${(x >> bit) & 1}</button>`; }).join('');
   const row = (v, o) => Array.from({ length: 8 }, (_, k) => { const bit = 7 - k; return `<span class="${(v ^ o) >> bit & 1 ? 'd' : ''}">${v >> bit & 1}</span>`; }).join('');
   $('y1').innerHTML = row(y, y2); $('y2').innerHTML = row(y2, y);
   const cnt = new Uint16Array(256); for (let v = 0; v < 256; v++) cnt[SB[v] ^ SB[v ^ D]]++; let mx = 0, k = 0; for (let i = 1; i < 256; i++) { mx = Math.max(mx, cnt[i]); if (cnt[i]) k++; }
   $('sxo').textContent = `Δ = ${hex(D)} flips ${popc(D)} input bit${popc(D) > 1 ? 's' : ''}; here ${popc(y ^ y2)} output bits differ (${hex(y)} against ${hex(y2)}). Over all 256 inputs this Δ yields ${k} different output differences, the commonest ${mx} times: probability ${mx}/256 at most.`;
-  $('ichain').innerHTML = `<b>${hex(y)}</b><span>inverse table S⁻¹</span><b>${hex(IS[y])}</b><span>= x. S hits every byte once, so S⁻¹ is another 256-entry table.</span>`;
+  $('ichain').innerHTML = `<b>${hex(y)}</b><span>inverse table S⁻¹</span><b>${hex(IS[y])}</b><span>= x. Every byte appears in the S-box exactly once, so the reverse lookup is just a second table.</span>`;
 }
 $('xb').onclick = e => { const b = e.target.closest('button'); if (b) { const v = st.sd ^ (1 << +b.dataset.b); st.sd = v || st.sd; sboxShow(); $('xb').querySelector(`[data-b="${b.dataset.b}"]`)?.focus(); save(); } };
 function undoBuild() {
   const key = Uint8Array.from(st.key); if (st.uk === 'bad') key[0] ^= 1;
   const w = expand(key), s = TR.cipher.slice(), rows = [['Ciphertext', s.slice(), 10]];
-  AES.ark(s, w, 10); AESI.isr(s); AESI.isb(s); rows.push(['Undo round 10: ⊕ k₁₀, shift right, S⁻¹', s.slice(), 9]);
-  for (let r = 9; r >= 1; r--) { AES.ark(s, w, r); AESI.imc(s); AESI.isr(s); AESI.isb(s); if (r === 1) AES.ark(s, w, 0); rows.push([`Undo round ${r}: ⊕ k${subs(r)}, MixColumns⁻¹, shift right, S⁻¹${r === 1 ? ', ⊕ k₀' : ''}`, s.slice(), r - 1]); }
+  AES.ark(s, w, 10); AESI.isr(s); AESI.isb(s); rows.push(['Undo round 10: remove round key 10, shift the rows back, reverse S-box', s.slice(), 9]);
+  for (let r = 9; r >= 1; r--) { AES.ark(s, w, r); AESI.imc(s); AESI.isr(s); AESI.isb(s); if (r === 1) AES.ark(s, w, 0); rows.push([`Undo round ${r}: remove round key ${r}, undo MixColumns, shift the rows back, reverse S-box${r === 1 ? ', remove round key 0' : ''}`, s.slice(), r - 1]); }
   $('utab').innerHTML = rows.map(([n, v, r]) => { const eq = v.every((b, i) => b === TR.fwd[r][i]);
     return `<tr><th style="font-weight:400">${n}</th><td class="h">${[...v].map((b, i) => (i % 4 === 0 && i ? ' ' : '') + hex(b)).join('')}</td><td class="${eq ? 'ok' : 'bad'}">${eq ? '✓ ' : '✗ '}${r ? `state after round ${r}` : 'the plaintext'}</td></tr>`; }).join('');
   $('uout').innerHTML = ''; const b = document.createElement('b'); b.textContent = `"${shown(s)}"`; $('uout').append(b, st.uk === 'bad' ? 'A key one bit off undoes nothing: every inverse step runs, on the wrong values, and the result is noise.' : 'Every step was undone with public operations; only the round keys were secret.');

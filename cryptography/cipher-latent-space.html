@@ -68,9 +68,9 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 <header class="band field hero" id="top">
   <p class="byline"><a class="crumb" href="../index.html#cipher-latent-space">&larr; All artifacts</a> · An interactive essay in four parts · about 30 minutes · every figure runs live in your browser</p>
   <div class="say" id="map-sec">
-    <h1>Four ciphers erase their latent structure within three rounds</h1>
-    <p>An embedding model puts similar inputs close together. A cipher's state is engineered to do the opposite. Here 96 structured 16-byte inputs, three kinds of message, are loaded into each primitive's state and mapped after every round with classical MDS on Hamming distance, the same projection behind most latent-space pictures.</p>
-    <p>Nearest-neighbour agreement falls to chance after two rounds of AES and three of ChaCha20, Ascon and Keccak. Every later round is margin against attacks no picture can show. With AES, keep dragging past the ciphertext to decrypt, with the right key or one a single bit off.</p>
+    <h1>What encryption does to the shape of your data</h1>
+    <p>Researchers often draw an AI model's latent space as a map, with similar inputs sitting near one another. A cipher also carries a hidden internal state while it works. This essay draws that state the same way, round by round, to show what encryption is built to do: erase every trace of similarity, and do it fast.</p>
+    <p>On the map, 96 short messages of three kinds start out in three tight groups. Drag the slider to run the cipher, and within two or three rounds the groups dissolve into noise. With AES you can keep going and decrypt, and watch the groups return, but only with exactly the right key.</p>
     <fieldset style="border:0;margin:18px 0 0;padding:0"><legend class="note" style="padding:0">Primitive</legend>
     <div class="seg" id="ciph"><label><input type="radio" name="c" value="aes" checked>AES-128</label><label><input type="radio" name="c" value="chacha">ChaCha20</label><label><input type="radio" name="c" value="ascon">Ascon</label><label><input type="radio" name="c" value="keccak">Keccak</label></div></fieldset>
   </div>
@@ -96,7 +96,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 @media(min-width:900px){.toc{position:sticky;top:0;z-index:30}}
 .brief{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:30px 64px;align-items:start}
 .find{margin:18px 0 0;padding:0;list-style:none;counter-reset:f;display:grid;gap:16px}
-.find li{counter-increment:f;display:grid;grid-template-columns:2.1em minmax(0,1fr);font-size:18px;line-height:1.55}
+.find li{counter-increment:f;display:grid;grid-template-columns:2.1em minmax(0,1fr);font-size:17.5px;line-height:1.55}.intro{margin-top:16px}.intro p{font-size:18.5px}.intro p+p{margin-top:14px}
 .find li::before{content:counter(f);font:600 15px/1.9 var(--sans);color:var(--red)}.find b{font-weight:500}
 .parts{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:16px;font-family:var(--sans)}
 .parts>li>span{display:block;font:italic 400 17px var(--serif);color:var(--soft);margin-bottom:4px}
@@ -106,23 +106,30 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 </style>
 <nav class="toc" aria-label="Sections"><div id="tocbar"><a href="#map-sec">Latent map</a><a href="#rounds">Round functions</a><a href="#trace">String trace</a><a href="#sbox-inv">S-box and inverse</a><a href="#sboxes">S-box tables</a><a href="#formulas">Formulas</a><a href="#diffusion">Avalanche</a><a href="#probe">Distinguisher</a><a href="#modes">Modes</a><a href="#llm">Language models</a><a href="#llm-diff">LLMs and diffusion</a><a href="#diffmodels">Diffusion models</a><a href="#compare">Comparison</a><a href="#refs">References</a></div></nav>
 <section class="band brief" id="brief">
-  <div><h2>In brief</h2>
+  <div><h2>Introduction</h2>
+  <div class="intro">
+    <p>When a language model reads a sentence, it turns it into a long list of numbers: a point in what researchers call its latent space. The useful property of that space is that meaning becomes geometry. Sentences about the weather land near other sentences about the weather, and a small change to the input usually moves the point only a little. That is why these spaces can be drawn as maps with recognizable clusters in them.</p>
+    <p>A cipher also turns its input into a list of numbers, and it also passes that list through many layers of computation, which cryptographers call rounds. They speak of the cipher's internal state rather than a latent space, but it is the same kind of object, and nothing stops us from drawing it the same way. What differs is the goal. A cipher is designed so that the map shows nothing at all. Messages that are almost identical should end up as far apart as messages with nothing in common, and no one without the key should be able to tell the result from random noise.</p>
+    <p>The essay makes that idea concrete, and every figure in it runs a real cipher in your browser. The first part maps the internal state of four modern designs: AES, the standard block cipher; ChaCha20, the stream cipher used across the web; Ascon, the new standard for small devices; and Keccak, the permutation inside SHA-3. It then slows down to show what happens inside a single round. The second part looks at the S-box, the component that keeps a cipher from being solved like a system of linear equations, and at the formulas that tell designers how many rounds are enough. The third part measures the result, including with a small machine-learning model trained to spot the cipher. The last part turns to language models and diffusion models, and asks what they can and cannot see in encrypted data.</p>
+    <p>No background in cryptography is assumed. Terms are explained where they first appear, and every claim can be checked against a figure.</p>
+  </div>
+  <h3 style="margin-top:34px">What the figures show</h3>
   <ol class="find">
-    <li><span><b>Latent structure collapses early.</b> Nearest-neighbour agreement between related messages falls to chance after two rounds of AES and three of ChaCha20, Ascon and Keccak.</span></li>
-    <li><span><b>Measurement agrees.</b> Full avalanche arrives at round 2 for AES, 3 for ChaCha20 and Keccak, and 4 for Ascon. A trained linear probe sees one to three rounds deep; published attacks reach seven.</span></li>
-    <li><span><b>The guarantee is a proof, not a measurement.</b> Any four rounds of AES activate at least 25 S-boxes, so no single differential trail is likelier than 2⁻¹⁵⁰.</span></li>
-    <li><span><b>Language models read the envelope, not the letter.</b> Encoding, length, headers and ECB repeats are visible. The content of secure ciphertext sits at the entropy ceiling of any next-token predictor.</span></li>
-    <li><span><b>Two diffusions, opposite goals.</b> Diffusion models and ciphers both drive data toward noise; one destroys information and the other hides it. LWE, the basis of ML-KEM, uses small noise the way AES uses its S-box.</span></li>
+    <li><span>Related messages stop clustering after two rounds of AES, and after three rounds of ChaCha20, Ascon and Keccak. Each of these ciphers runs far more rounds than that, between 10 and 24.</span></li>
+    <li><span>By the same point, flipping a single bit of the input changes about half of the output bits, which is exactly what a random function would do.</span></li>
+    <li><span>A simple trained model can still tell the cipher from noise for one to three rounds. The best published attacks reach seven rounds, and the full ciphers remain out of reach.</span></li>
+    <li><span>The safety margin of AES rests on a proof rather than on experiments. Any four rounds force a difference through at least 25 S-boxes, which makes every individual attack path less likely than one in 2¹⁵⁰.</span></li>
+    <li><span>A language model can recognize the packaging of encrypted data, such as its encoding, length and headers, but nothing of the message inside. Diffusion models share the word "diffusion" with cryptography, yet they destroy information as they add noise, while a cipher only hides it.</span></li>
   </ol></div>
   <div><h3>Contents</h3>
   <ol class="parts">
-    <li><span>Part one, structure</span><ol><li><a href="#map-sec">The latent map <small>96 messages, four ciphers</small></a></li><li><a href="#rounds">Every round, one operation at a time</a></li><li><a href="#trace">One string through ten rounds</a></li></ol></li>
-    <li><span>Part two, nonlinearity</span><ol><li><a href="#sbox-inv">The S-box, and how to undo it</a></li><li><a href="#sboxes">Difference and linear tables</a></li><li><a href="#formulas">How fast complexity grows</a></li></ol></li>
-    <li><span>Part three, measurement</span><ol><li><a href="#diffusion">Avalanche, bit by bit</a></li><li><a href="#probe">A trained distinguisher</a></li><li><a href="#modes">ECB as an embedding</a></li></ol></li>
-    <li><span>Part four, models</span><ol><li><a href="#llm">What a language model can see</a></li><li><a href="#llm-diff">Do language models make diffusion reliable?</a></li><li><a href="#diffmodels">Diffusion models and LWE</a></li></ol></li>
-    <li><span>Coda</span><ol><li><a href="#compare">Cipher state against LLM latent space</a></li><li><a href="#refs">Method and references</a></li></ol></li>
+    <li><span>Part one: the shape of the state</span><ol><li><a href="#map-sec">What encryption does to the shape of your data</a></li><li><a href="#rounds">Watching a cipher work, one step at a time</a></li><li><a href="#trace">Following one message through AES</a></li></ol></li>
+    <li><span>Part two: the nonlinear core</span><ol><li><a href="#sbox-inv">The S-box, the one step that isn't linear</a></li><li><a href="#sboxes">Measuring how nonlinear an S-box is</a></li><li><a href="#formulas">How quickly an attacker's work grows</a></li></ol></li>
+    <li><span>Part three: measuring the result</span><ol><li><a href="#diffusion">Measuring the avalanche</a></li><li><a href="#probe">Can a trained model spot the cipher?</a></li><li><a href="#modes">When encryption leaks the picture</a></li></ol></li>
+    <li><span>Part four: language models and diffusion models</span><ol><li><a href="#llm">What a language model can and can't see in ciphertext</a></li><li><a href="#llm-diff">Do language models make encryption stronger?</a></li><li><a href="#diffmodels">Diffusion models: the other kind of diffusion</a></li></ol></li>
+    <li><span>Closing</span><ol><li><a href="#compare">Cipher state and AI latent space, side by side</a></li><li><a href="#refs">Method and references</a></li></ol></li>
   </ol>
-  <p class="note" style="margin-top:18px">Figures compute in your browser with real implementations. The avalanche and distinguisher charts fill in about ten seconds after the page opens.</p></div>
+  <p class="note" style="margin-top:18px">The avalanche and distinguisher charts are computed in the background and fill in about ten seconds after the page opens.</p></div>
 </section>
 
 
@@ -148,9 +155,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 @media(max-width:900px){.stepper{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="rounds">
-  <div class="hd"><h2>Every round, one operation at a time</h2>
-  <div><p>The selected message from the map runs through each primitive beside a twin that differs in its lowest bit. Red marks where the two states differ, darker for more differing bits in that cell. The bar strip below counts differing bits after every operation, so you can see which operations spread a difference and which only move it.</p>
-  <p class="note">RC4 takes the 16-byte message as its key, since RC4 never puts the plaintext into its state.</p></div></div>
+  <div class="hd"><h2>Watching a cipher work, one step at a time</h2>
+  <div><p>The map shows the state only between rounds, but each round is itself a short sequence of operations, and they do very different jobs. Some mix bits together, some only move them around, and one mixes in the key. To tell them apart, this figure runs two copies of the selected message side by side. The copies differ in a single bit, and the grid marks in red every place where their states have come to differ.</p><p>Step forward and watch the red spread. The strip of bars underneath counts the differing bits after every operation, so you can see the moments when the difference jumps and the moments when it is only shuffled into new positions. RC4, an older stream cipher that is no longer considered safe, is included for contrast. It never puts the message into its state at all, so here the message serves as its key.</p></div></div>
   <div class="seg tabs" id="rtab"><label><input type="radio" name="r" value="aes" checked>AES-128</label><label><input type="radio" name="r" value="chacha">ChaCha20</label><label><input type="radio" name="r" value="ascon">Ascon</label><label><input type="radio" name="r" value="keccak">Keccak</label><label><input type="radio" name="r" value="rc4">RC4</label></div>
   <div class="stepper">
     <div><div class="sv" id="sv"></div><div class="keys"><span><i style="background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)"></i>same in both</span><span><i style="background:var(--red)"></i>differs from the twin</span><span id="kextra"></span></div></div>
@@ -178,9 +184,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 @media(max-width:900px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.four{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="trace">
-  <div class="hd"><h2>One string through ten rounds of AES</h2>
-  <div><p>Why flip a single bit and encrypt both copies? One bit is the smallest difference two messages can have. If the cipher turns even that into about half the state, it does the same to every larger difference. Each copy alone tells you nothing, because any single state looks random. The structure, or its absence, is in the difference. That property is diffusion, the avalanche effect, and it is what differential cryptanalysis probes: choose an input difference and follow it through the rounds.</p>
-  <p>It also explains the latent map. Two states sit close when few bits differ, and messages of one kind start close because they share bytes. A cipher that kept small differences small would keep the clusters. AES turns one bit into 14 after round 1 and about 64 after round 2, so every pair ends up about 64 bits apart and the nearest neighbour is chance.</p></div></div>
+  <div class="hd"><h2>Following one message through AES</h2>
+  <div><p>This is the same experiment written out in numbers. Type any 16 characters and choose one to alter, and the table follows both versions of the message through all ten rounds of AES. Each row is the 16-byte state after a round, and the red bytes are those where the two versions differ.</p><p>Why change only one bit? Because that is the smallest difference two messages can have. If a cipher turns even that into a difference across about half the state, it will do the same to any larger difference, and any two distinct messages will end up looking unrelated. Cryptographers call this diffusion, or the avalanche effect. It is also where differential cryptanalysis begins: a family of attacks that chooses an input difference and tries to predict how it travels through the rounds.</p><p>The same fact explains the map. Two states sit close together when few of their bits differ, so messages of the same kind start out close. With the default message, the one-bit difference grows to 14 bits after the first round and to 66 after the second. From then on, every pair of messages is about 64 bits apart, half of the 128, and the clusters have nowhere left to survive.</p></div></div>
   <div class="tctl"><label for="tmsg">Message, 16 characters<input type="text" id="tmsg" maxlength="16" value="meet Tue 3:45 pm" autocomplete="off" spellcheck="false"></label>
     <label for="tpos">Twin: flip the lowest bit of character<select id="tpos"></select></label>
     <label class="chk" for="tall"><input type="checkbox" id="tall">Show every operation</label></div>
@@ -208,9 +213,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 @media(max-width:900px){.sbx{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="sbox-inv">
-  <div class="hd"><h2>The S-box, and how to undo it</h2>
-  <div><p>The S-box is a fixed 256-entry table that replaces each byte with another. It is the only part of AES that is not linear over GF(2). Without it, the whole cipher would be a system of linear equations in the key bits, and Gaussian elimination would solve it. Each entry is built in two steps: invert the byte in GF(2⁸), with 0 sent to 0, then apply a fixed affine map and add 0x63. Inversion makes the table as nonlinear as an 8-bit permutation practically gets; the affine step breaks its clean algebra and removes fixed points.</p>
-  <p>The table is a permutation, every value appears once, so it has an inverse table. Every other step is invertible too: AddRoundKey undoes itself, ShiftRows is undone by rotating right, and MixColumns by the matrix with entries 0e, 0b, 0d, 09. Decryption runs the rounds backwards. All of it is public. What stops an attacker is that a round key sits between every pair of steps.</p></div></div>
+  <div class="hd"><h2>The S-box, the one step that isn't linear</h2>
+  <div><p>Most of AES is simple arithmetic on bits: rotations, XORs and multiplications by fixed constants. All of these operations are linear. If they were the whole cipher, an attacker could write it down as a system of linear equations in the key bits and solve it in seconds by Gaussian elimination. The S-box, short for substitution box, is what prevents this. It is a fixed table of 256 entries that replaces each byte with another, chosen to be as far from linear as a table of that size can be.</p><p>The table is not arbitrary. Each entry is computed in two steps. First the byte is replaced by its inverse in the finite field GF(2⁸), a system of arithmetic on bytes in which every nonzero value has an inverse, with zero left as zero. Then a fixed affine transformation is applied and the constant 0x63 added, which hides the tidy algebra of the inversion and makes sure that no byte maps to itself. Click any cell to see both steps, and flip bits of the input to watch a small change become a larger one.</p><p>Because every value appears in the table exactly once, the S-box can be undone with a second table, and the same is true of every other step in AES. Decryption simply runs the rounds backwards with these inverse steps, and the table at the bottom of this section does exactly that to the ciphertext from the previous one. None of the inverse steps is secret. What stops an attacker is that a different round key is mixed in between every pair of steps, so without the key not even one round can be undone.</p></div></div>
   <div class="sbx">
     <div><div class="sg" id="sgrid" role="group" aria-label="AES S-box, 16 by 16. Row is the high hex digit of x, column the low digit. Each cell shows S(x)."></div>
       <div class="axis"><span>Row: high hex digit of x. Column: low digit. Each cell shows S(x). Black: your x. Red: x ⊕ Δ.</span></div></div>
@@ -242,9 +246,8 @@ table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.4}th,td{t
 @media(max-width:1000px){.sbox{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sbox>div{grid-column:1/-1}}
 </style>
 <section class="band" id="sboxes">
-  <div class="hd"><h2>The nonlinear core decides how fast differences die</h2>
-  <div><p>Differential and linear cryptanalysis reduce to two tables of the S-box. The difference distribution table counts, for input difference <i>a</i>, how often output difference <i>b</i> appears; its largest off-zero entry is the differential uniformity δ. The linear approximation table is the Walsh spectrum; its largest absolute entry fixes the best correlation 2·|W|/2ⁿ. Both are computed here from the S-box tables.</p>
-  <p>ChaCha20 has no S-box. Its only nonlinearity is the carry chain of addition mod 2³², whose XOR-differential probability Lipmaa and Moriai gave in closed form in 2001.</p></div></div>
+  <div class="hd"><h2>Measuring how nonlinear an S-box is</h2>
+  <div><p>Two numbers decide how well an S-box resists the two classic attacks on block ciphers, and both can be read off a table. The first, the difference distribution table, answers a simple question: if two inputs differ by a pattern <i>a</i>, how often do their outputs differ by a pattern <i>b</i>? An attacker is looking for a pair of patterns that occurs unusually often. In the AES S-box, the most frequent pair occurs for only 4 of the 256 inputs, the lowest figure anyone has found for an invertible 8-bit table.</p><p>The second, the linear approximation table, asks how well any combination of output bits can be predicted from a combination of input bits. Its largest entry gives the strongest such correlation, which for AES is 2⁻³, or one in eight. These are the quantities that differential and linear cryptanalysis exploit. The figure computes both tables from scratch, along with the same tables for the much smaller S-boxes inside Ascon and Keccak. ChaCha20 is the exception: it has no S-box at all, and gets its nonlinearity from the carries of ordinary addition.</p></div></div>
   <div class="seg tabs" id="btab"><label><input type="radio" name="b" value="aes" checked>AES S-box, 8-bit</label><label><input type="radio" name="b" value="ascon">Ascon S-box, 5-bit</label><label><input type="radio" name="b" value="chi">Keccak χ, 5-bit</label></div>
   <div class="sbox">
     <figure><canvas id="ddt" width="256" height="256" aria-label="Difference distribution table heatmap"></canvas><figcaption><b>Difference distribution</b>Rows: input difference <i>a</i>. Columns: output difference <i>b</i>. Brighter means more pairs.</figcaption></figure>
@@ -266,15 +269,15 @@ table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.4}th,td{t
 @media(max-width:1000px){.fx{grid-template-columns:repeat(2,minmax(0,1fr))}.grow{grid-template-columns:minmax(0,1fr)}}@media(max-width:520px){.fx{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="formulas">
-  <div class="hd"><h2>How fast complexity grows, as formulas</h2>
-  <div><p>No single formula measures "complexity", but AES comes with three exact ones, all built from two properties of the S-box. Everything else in AES is linear, so it adds no probability cost of its own; it only decides how many S-boxes a difference must cross. An S-box a difference crosses is called active.</p></div></div>
+  <div class="hd"><h2>How quickly an attacker's work grows</h2>
+  <div><p>On its own, a single S-box is weak protection: a well-chosen difference passes through it with probability 2⁻⁶. The strength of AES comes from forcing every difference through many S-boxes at once. An S-box that a difference passes through is called active, and the designers of AES proved a lower bound on how many active S-boxes any attack must face. Their argument, known as the wide-trail strategy, rests on the MixColumns step: if a column goes in with <i>k</i> changed bytes, at least 5 − <i>k</i> bytes come out changed.</p><p>Put these facts together and you get the formulas below. Every additional round adds active S-boxes, and every active S-box multiplies the probability of a given attack path by at most 2⁻⁶. After four rounds, no single path is likelier than 2⁻¹⁵⁰, far below the 2⁻¹²⁸ chance of simply guessing the key. Move the slider to watch the bounds grow, next to the number of bits that actually differ in your message.</p></div></div>
   <div class="fx">
     <div><h3>One S-box</h3><p>For any nonzero Δ, the likeliest output difference occurs for at most 4 of 256 inputs.</p><span class="m">max DP = 4/256 = 2⁻⁶
 max |corr| = 2⁻³</span></div>
     <div><h3>Active S-boxes</h3><p>MixColumns has branch number 5: k changed input bytes give at least 5 − k changed outputs. With ShiftRows, the wide-trail bound follows.</p><span class="m">A(1)=1  A(2)=5  A(3)=9
 A(4)=25=5²
 A(r) ≥ 25⌊r/4⌋ + A(r mod 4)</span></div>
-    <div><h3>Any one trail</h3><p>Each active S-box multiplies in at most 2⁻⁶. At four rounds no single trail beats 2⁻¹⁵⁰, below 2⁻¹²⁸.</p><span class="m">P(trail) ≤ 2^(−6·A(r))
+    <div><h3>One attack path</h3><p>Each active S-box multiplies in at most 2⁻⁶. At four rounds no single trail beats 2⁻¹⁵⁰, below 2⁻¹²⁸.</p><span class="m">P(trail) ≤ 2^(−6·A(r))
 |corr(trail)| ≤ 2^(−3·A(r))</span></div>
     <div><h3>Algebraic degree</h3><p>Each S-box output bit has degree 7 in its input bits; linear steps cannot raise it. Maximum for a 128-bit permutation is 127.</p><span class="m">deg ≤ min(7ʳ, 127)
 7, 49, 127, 127, …</span></div>
@@ -303,9 +306,8 @@ input[type=range].plain{width:100%;height:44px;accent-color:var(--red)}
 @media(max-width:900px){.diff{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="diffusion">
-  <div class="hd"><h2>Avalanche, measured bit by bit</h2>
-  <div><p>The strict avalanche criterion asks that flipping any input bit flip every output bit with probability ½. Each heatmap cell is that probability for one of the 128 input bits (rows) against one output bit (columns), estimated from 64 random inputs. Blue cells have never flipped, so that output does not yet depend on that input. Grey is ½.</p>
-  <p>With 64 samples, sampling noise alone leaves a mean |P − ½| of about 0.05: the dashed floor. A cipher reaches full avalanche when its curve meets the floor.</p></div></div>
+  <div class="hd"><h2>Measuring the avalanche</h2>
+  <div><p>Webster and Tavares made the idea of diffusion precise in 1985 with the strict avalanche criterion. It asks that flipping any single input bit should flip each output bit with probability exactly one half, no more and no less.</p><p>The heatmap tests this directly. Each row is one of the 128 input bits, each column an output bit, and each cell shows how often flipping that input flipped that output, over 64 random inputs. Blue cells have never flipped, which means that output does not yet depend on that input. Grey cells sit near one half, which is the goal. Drag the round slider to watch the blue disappear. The chart beside it summarizes every round for all four ciphers. Since 64 samples is a small number, even a perfect cipher would show an average deviation of about 0.05, marked by the dashed line, so a curve that reaches the line has reached full avalanche.</p></div></div>
   <div class="seg tabs" id="dtab"><label><input type="radio" name="d" value="aes" checked>AES-128</label><label><input type="radio" name="d" value="chacha">ChaCha20</label><label><input type="radio" name="d" value="ascon">Ascon</label><label><input type="radio" name="d" value="keccak">Keccak</label></div>
   <div class="diff">
     <div><canvas id="sac" width="128" height="128" aria-label="Avalanche probability heatmap"></canvas><div class="ramp"><span>P = 0</span><i></i><span>P = 1, grey in the middle is ½</span></div>
@@ -322,9 +324,8 @@ input[type=range].plain{width:100%;height:44px;accent-color:var(--red)}
 @media(max-width:900px){.probe{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="probe">
-  <div class="hd"><h2>A trained probe sees one to three rounds deep</h2>
-  <div><p>Gohr (CRYPTO 2019) trained neural networks to tell ciphertext differences of round-reduced Speck32/64 from random, and they beat the classical distinguishers built from the difference distribution. Here the weakest member of that family is trained live: a logistic regression on the output difference for input difference Δ = bit 0, against uniform random strings, 3,000 examples per class.</p>
-  <p>A linear model sees only per-bit biases, the same tool as a linear probe on a language model's activations. Its accuracy marks where first-order structure ends. Published attacks reach further because they exploit higher-order and multi-round structure.</p></div></div>
+  <div class="hd"><h2>Can a trained model spot the cipher?</h2>
+  <div><p>In 2019 Aron Gohr showed that a neural network could learn to recognize the output of a cipher with some of its rounds removed, and that it did better than the statistical tests cryptographers had relied on. His subject was a small block cipher called Speck. This figure repeats the idea in its simplest form. A logistic regression, a model with one weight per bit, is shown thousands of output differences from the cipher and thousands of random strings, and learns to tell them apart.</p><p>Its accuracy measures how much simple structure survives each round: above 50% it has found something, and at 50% it is guessing. A model this simple can only notice individual biased bits, which is also how researchers probe the inside of language models, by fitting a linear model to their activations. Published attacks reach further than this probe because they reason across many rounds at once, yet they still fall well short of the full ciphers.</p></div></div>
   <div class="probe">
     <div><svg class="chart" id="pchart" role="img" aria-label="Probe accuracy per round for four primitives"></svg></div>
     <div class="scroll"><table class="stack"><thead><tr><th>Primitive</th><th>Rounds</th><th>Probe above 60%</th><th>Full avalanche</th><th>Best published key recovery</th></tr></thead><tbody id="ptab"></tbody></table>
@@ -341,8 +342,8 @@ input[type=range].plain{width:100%;height:44px;accent-color:var(--red)}
 @media(max-width:900px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <section class="band" id="modes">
-  <div class="hd"><h2>ECB is the one mode that behaves like an embedding</h2>
-  <div><p>Equal inputs give equal outputs, so the geometry of the plaintext survives, as it does in an embedding space. Draw on the first square: AES encrypts it in 4 × 4-pixel blocks under one key, and only the mode changes. CBC and CTR are randomized or stateful, which is why IND-CPA security is impossible for any deterministic scheme.</p></div></div>
+  <div class="hd"><h2>When encryption leaks the picture</h2>
+  <div><p>A strong cipher is only half of a secure system. AES encrypts exactly 16 bytes at a time, so longer data has to be split into blocks, and the rule for combining them is called a mode of operation. The simplest mode, ECB, encrypts every block on its own. Identical blocks therefore always produce identical ciphertext, and any repetition in the data survives encryption.</p><p>Draw something in the first square to see the effect. The picture is encrypted three times under the same key, in blocks of 4 × 4 pixels. In ECB the outline stays clearly visible, which makes ECB the one mode that behaves like an embedding: equal inputs map to equal points. CBC and CTR combine each block with something that changes from block to block, and the picture disappears. This is why modern standards require encryption to be randomized.</p></div></div>
   <div class="modes">
     <figure><canvas id="pad" width="160" height="160" aria-label="Drawing pad"></canvas><figcaption><b>Your drawing</b>1,600 blocks of 16 pixels.<output id="n0"></output><button class="btn" id="undo">Undo</button><button class="btn" id="clear">Clear</button></figcaption></figure>
     <figure><canvas id="c1" width="160" height="160" role="img" aria-label="ECB encryption, outline visible"></canvas><figcaption><b>ECB</b>E(P) per block. Equality is preserved, so the picture shows through.<output id="n1"></output></figcaption></figure>
@@ -367,9 +368,8 @@ textarea{width:100%;min-height:92px;font:15px/1.4 var(--mono);padding:10px 12px;
 @media(max-width:900px){.llm,.think{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="llm">
-  <div class="hd"><h2>A language model can read the envelope, never the letter</h2>
-  <div><p>A language model is a next-token predictor, and Yao (1982) showed that passing every efficient next-bit test is equivalent to being pseudorandom. So for a secure cipher, no model of any size can predict ciphertext better than chance, and its loss on ciphertext sits at the alphabet's entropy. Whatever a model recognizes has to come from what encryption leaves visible: encoding, length, headers, mode artifacts, and the statistics classical ciphers fail to hide.</p>
-  <p class="note">This section is illustrative. It builds a small feature space from surface signals a model could plausibly pick up. It is not a measurement of any real model's activations.</p></div></div>
+  <div class="hd"><h2>What a language model can and can't see in ciphertext</h2>
+  <div><p>Could a large language model read encrypted text? There is a clean theoretical answer. A language model works by predicting the next token from the ones before it, and in 1982 Andrew Yao showed that being unpredictable in exactly this sense, to every efficient predictor, is equivalent to being indistinguishable from random. A secure cipher therefore guarantees that no model, however large, can predict its output better than chance. On ciphertext, a language model's loss is stuck at its maximum.</p><p>That does not make encrypted data invisible. Encryption hides the content of a message but leaves its packaging: the encoding it is stored in, its length, the headers some tools add, and the repetitions that weak modes such as ECB let through. Older ciphers, such as the Caesar shift, also leave the statistics of the language intact. The figures below explore these surface signals. They are an illustration built for this essay, not a measurement of what happens inside any real model.</p></div></div>
   <div class="llm">
     <div><h3>How predictable is each kind of text?</h3><p style="margin-top:6px;font-size:15px">An adaptive order-3 character model, the simplest next-token predictor, reads 30 samples of each kind. Bars show its bits per character; the black tick is the ceiling, log₂ of the symbols the kind uses. Ciphertext from a randomized mode stays at or above the ceiling because nothing in it is predictable.</p><div class="pb" id="pbars"></div></div>
     <div><h3>A toy feature space of ciphertexts</h3><p style="margin-top:6px;font-size:15px">Sixteen surface features per sample (alphabet shares, length, letter statistics, decoded-byte statistics, block repeats, headers), standardized and projected onto two principal components. Each label sits at its family's centre.</p>
@@ -381,9 +381,9 @@ textarea{width:100%;min-height:92px;font:15px/1.4 var(--mono);padding:10px 12px;
       <ul class="sig" id="sig"></ul></div>
   </div>
   <div class="think">
-    <div><h3>Tokens first</h3><p>Before any layer runs, a BPE tokenizer cuts text into pieces learned from ordinary web text. English falls into a few long tokens per word; hex and base64 shatter into short, rare pieces. That alone tells early layers what kind of string they are reading, before they know anything about it.</p></div>
-    <div><h3>Format features</h3><p>Sparse-autoencoder studies of small transformers found base64 features, and as the dictionary grew, one base64 feature split into several, including one that fires on base64 strings that encode ASCII text. A model can plausibly separate encoded text from encrypted bytes in the same way, since only the first has structure under the encoding.</p></div>
-    <div><h3>Memory, not decryption</h3><p>McCoy and colleagues found GPT-4 decodes shift ciphers far better when the shift is 13, which is over 100 times more common online than a shift of 12, and better when the decoded sentence is probable. Recognition of classical ciphers rides on training frequency. For AES or ChaCha20 there is nothing to memorize.</p></div>
+    <div><h3>How the text is cut up</h3><p>Before a language model reads anything, a tokenizer splits the text into pieces learned from ordinary writing. English breaks into a few pieces per word, while hexadecimal and base64 shatter into many short, rare fragments. That alone tells the first layers of the model that it is looking at an encoded string, before it has worked out anything else.</p></div>
+    <div><h3>What interpretability research has found</h3><p>Researchers at Anthropic, studying a small transformer with sparse autoencoders, found features that respond to base64. As they gave the method more room, one such feature split into several, including one that fires specifically on base64 that encodes ordinary text. A model can plausibly tell encoded text from encrypted bytes in the same way, because only encoded text still has structure underneath.</p></div>
+    <div><h3>Recognition comes from memory</h3><p>When language models do decode simple ciphers, they appear to lean on familiarity. McCoy and colleagues found that GPT-4 decodes shift ciphers far better with a shift of 13, which appears more than 100 times as often online as a shift of 12, and better when the hidden sentence is a likely one. Modern ciphers offer nothing comparable to memorize.</p></div>
   </div>
 </section>
 
@@ -393,28 +393,20 @@ textarea{width:100%;min-height:92px;font:15px/1.4 var(--mono);padding:10px 12px;
 @media(max-width:900px){.cards5{grid-template-columns:minmax(0,1fr)}.cards5 div.tx{grid-column:auto}}
 </style>
 <section class="band" id="llm-diff">
-  <div class="hd"><h2>Language models test diffusion. They don't supply it</h2>
-  <div><p>A cipher's diffusion is reliable because it is built into the structure and then proven. The bound of 25 active S-boxes holds for every key and every input, with no learning or statistics involved. A learned component cannot carry a guarantee like that, so nobody places a neural network inside a cipher to strengthen it. Machine learning comes in on the other side: measuring diffusion, and helping people look for where it fails.</p></div></div>
-  <div class="cards5">
-    <div><h3>Proofs make it reliable</h3><p>Branch number, wide-trail bound, S-box tables. Each is a statement about every input, checked once by mathematics, not estimated from samples.</p></div>
-    <div><h3>Learned tests measure it</h3><p>Gohr's 2019 networks were statistical tests for round-reduced Speck32/64, and they found patterns the classical tests had missed. They made the measurement of diffusion stronger, not the diffusion. The probe on this page is the simplest member of that family.</p></div>
-    <div><h3>Solvers check the bounds</h3><p>Mouha, Wang, Gu and Preneel (2011) cast counting active S-boxes as a mixed-integer linear program, and computed AES's counts that way. SAT and MILP solvers now verify bounds for new designs that nobody can work out by hand.</p></div>
-    <div><h3>Language models as assistants</h3><p>They are being tried in cryptanalysis research to suggest attack ideas and write analysis code. A result stands only once the mathematics and the code check out.</p></div>
-    <div class="tx"><h3>A transformer has its own diffusion</h3><p>Attention mixes information across tokens the way MixColumns mixes bytes across a column, and after a few layers every position can depend on every other. The aim is the opposite of a cipher's. Residual connections add each layer's input back to its output, so the original signal is never fully scrambled, and training rewards keeping related inputs close. A cipher wants every input bit to reach every output bit unpredictably; a transformer wants every token to reach every other token in a way it can predict. That is why a linear probe finds features in a language model and nothing in AES after round 2.</p></div>
-  </div>
-</section>
+  <div class="hd"><h2>Do language models make encryption stronger?</h2>
+  <div><p>It is a natural question, given how much AI is now used in engineering, but the answer is no, at least not in the way it might seem. The diffusion of a cipher like AES is reliable because it has been proven. The bound of 25 active S-boxes holds for every key and every input, and it was established with a few pages of mathematics rather than estimated from experiments. A component learned by a neural network could never come with a guarantee like that, so no one places one inside a cipher to make it stronger.</p><p>Machine learning helps from the other side, as a way of testing. Gohr's networks were, in effect, unusually sensitive statistical tests, and they found patterns in reduced versions of Speck that earlier tests had missed. They made the measurement of diffusion more reliable, not the diffusion itself. A cipher earns trust when the strongest tests anyone can devise still find nothing after enough rounds.</p><p>The bounds themselves are now usually checked by solvers rather than by hand. In 2011 Mouha, Wang, Gu and Preneel showed how to express the counting of active S-boxes as a mixed-integer linear program, and solvers of this kind now verify the bounds of new designs too irregular to analyze on paper. Language models are also being tried as assistants in cryptanalysis research, suggesting attack ideas and writing analysis code, but anything they contribute still has to be confirmed by mathematics and by running the code.</p><p>There is, however, a sense in which transformers have a diffusion of their own. Attention mixes information between tokens much as MixColumns mixes bytes within a column, and after a few layers every position can depend on every other. The aim is the opposite of a cipher's. Residual connections add each layer's input back to its output, so the original signal is never scrambled away, and training rewards keeping related inputs close together. A cipher wants every input bit to influence every output bit unpredictably; a transformer wants every token to influence the others in ways it can learn. That is why a linear probe finds meaningful features inside a language model, and nothing inside AES after the second round.</p></div></div>
+  </section>
 
 <style>
 .dm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:22px}.dm figure{margin:0}
 .dm canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:10px;color:light-dark(#12298a,#a9bcff);background:light-dark(#fff,#0d1020);box-shadow:0 0 0 1.5px var(--line)}
 .dm figcaption{font-size:15px;line-height:1.45;margin-top:8px}.dm figcaption .m{display:block;margin:2px 0 6px;font-size:13.5px;color:var(--soft)}.dm figcaption b{display:block;font-size:17px}.dm output{display:block;font-weight:600;margin-top:6px}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 44px;margin-top:34px}.two ul{margin:10px 0 0;padding-left:20px;display:grid;gap:12px;font-size:17px}.two .m{font-size:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 44px;margin-top:34px}.two p{font-size:17px;margin-top:12px}.two ul{margin:10px 0 0;padding-left:20px;display:grid;gap:12px;font-size:17px}.two .m{font-size:14px}
 @media(max-width:900px){.dm,.two{grid-template-columns:minmax(0,1fr)}.dm{max-width:420px}}
 </style>
 <section class="band" id="diffmodels">
-  <div class="hd"><h2>Diffusion models: the other diffusion, and where it meets cryptography</h2>
-  <div><p>Shannon named diffusion in 1949: dissipate the statistical structure of the plaintext across the whole ciphertext. Diffusion models borrow the word from physics instead (Sohl-Dickstein et al. 2015; Ho et al. 2020). Their forward process adds Gaussian noise over many steps until data becomes noise, and a network learns to run it backwards. Both take structured input to something that looks like noise in many small steps. They differ in what happens to the information.</p>
-  <p>The overlap is concrete in post-quantum cryptography. Learning With Errors (Regev 2005) hides a message with a secret mask plus small noise, taken mod q, and ML-KEM (FIPS 203, 2024) is built on it. Below, your drawing from the modes section goes through a diffusion forward step and through a toy LWE encryption at the same noise level.</p></div></div>
+  <div class="hd"><h2>Diffusion models: the other kind of diffusion</h2>
+  <div><p>The word diffusion turns up in two unrelated corners of computer science. Claude Shannon brought it into cryptography in 1949, to describe how a cipher should spread the statistical structure of a message across the whole ciphertext. Diffusion models, the image generators of recent years, borrow the word from physics instead. They are trained by taking real images and adding Gaussian noise in many small steps until nothing remains but static, and a neural network learns to run that process in reverse.</p><p>Both processes turn structured data into something that looks like noise, a little at a time. The difference lies in what happens to the information: a diffusion model's noise destroys it, while a cipher only hides it. The two ideas meet most directly in post-quantum cryptography. A scheme called Learning With Errors hides a message under a secret mask plus a small amount of noise, and it underlies ML-KEM, the key-exchange standard NIST published in 2024. Below, your drawing from the earlier section goes through one step of a diffusion process and through a small version of that encryption scheme, at the same noise level.</p></div></div>
   <label for="nz" class="note" style="display:block;margin-top:22px">Noise level σ: <b id="nzo"></b></label><input type="range" class="plain" id="nz" min="0" max="3" step="0.05" value="0.8">
   <div class="dm">
     <figure><canvas id="d1" width="80" height="80" role="img" aria-label="Drawing after a diffusion forward step"></canvas><figcaption><b>Diffusion forward step</b><span class="m">x = (x₀ + σε) / √(1 + σ²)</span>The noise drowns the picture. Nothing can bring back this exact drawing; a model can only produce a plausible one.<output id="o1"></output></figcaption></figure>
@@ -423,16 +415,14 @@ textarea{width:100%;min-height:92px;font:15px/1.4 var(--mono);padding:10px 12px;
   </div>
   <p class="note" style="margin-top:14px">Toy LWE: dimension 16, q = 3329, Gaussian noise with standard deviation σ·q/12, one bit per pixel. Real ML-KEM works over polynomials of degree 256 in module rank 2 to 4 with centered binomial noise; a dimension of 16 is not secure.</p>
   <div class="two">
-    <div><h3>Where they meet</h3><ul>
-      <li>Both iterate a simple step on a schedule, rounds there and a noise schedule here, until the output matches a reference distribution: uniform bits, or a standard Gaussian.</li>
-      <li>A learned denoiser is a distinguisher. It predicts the structure left in its input and works while structure survives, as the probe does for 1 to 3 rounds. A cipher is built so that nothing survives for it to learn.</li>
-      <li>In LWE, noise plays the S-box's role. Set σ to 0 and b − ⟨a, s⟩ is exact, the scheme is linear, and 16 samples recover s by Gaussian elimination. The noise is what makes it hard.</li>
-      <li>Deterministic samplers such as DDIM (Song et al. 2020) give an invertible map between noise and images, a bijection like a cipher's.</li></ul></div>
-    <div><h3>Where they part</h3><ul>
-      <li>Entropy added against entropy hidden. <span class="m">x_t = √ᾱ_t·x₀ + √(1−ᾱ_t)·ε</span> adds fresh randomness and destroys information. A cipher adds none; it is a bijection, and its security is computational.</li>
-      <li>Contraction against expansion. With shared noise, two nearby inputs end up <span class="m">√ᾱ_t·d₀</span> apart, closer than they started. In AES, a one-bit difference becomes 64 bits.</li>
-      <li>Smooth against avalanche. The DDIM map sends nearby noise to nearby images. A cipher's map has no smoothness by design.</li>
-      <li>Reversal. A diffusion model reverses with a score learned from data and, from fresh noise, yields a new plausible sample. Decryption needs only the key and returns the exact message.</li></ul></div>
+    <div><h3>Where the two ideas meet</h3>
+      <p>Both are built from one simple step repeated on a schedule: rounds in a cipher, a noise schedule in a diffusion model. Both stop once the output matches a reference distribution, uniform random bits in one case and a standard Gaussian in the other.</p>
+      <p>The network inside a diffusion model is, in a sense, a distinguisher. It is trained to predict how much structure remains in a noisy image, and it succeeds for as long as some survives, just as the probe in this essay succeeds for the first few rounds. A cipher is designed so that nothing survives for such a model to learn.</p>
+      <p>In Learning With Errors, the noise does the job that the S-box does in AES. Set the slider to zero and decryption becomes exact, but the scheme also becomes linear, and sixteen samples are enough to recover the secret key by Gaussian elimination. It is the noise that makes the problem hard. And deterministic samplers such as DDIM turn a trained diffusion model into an invertible map between noise and images, a one-to-one correspondence much like a cipher's.</p></div>
+    <div><h3>Where they part</h3>
+      <p>A diffusion step adds fresh randomness and throws information away for good. In the forward process, <span class="m">x_t = √ᾱ_t·x₀ + √(1−ᾱ_t)·ε</span>, the original image <span class="m">x₀</span> fades out as <span class="m">ᾱ_t</span> shrinks. A cipher adds no randomness at all. It is a one-to-one map, and its security rests on the cost of computation rather than on lost information.</p>
+      <p>The two also treat nearby inputs in opposite ways. Under a diffusion process with shared noise, two similar images move closer together, ending up <span class="m">√ᾱ_t</span> times their original distance apart. Under AES, a one-bit difference grows to 64 bits. The learned map of a diffusion model is smooth, sending nearby noise to nearby images, while a cipher is made as far from smooth as possible.</p>
+      <p>Finally, they are reversed in different ways. A diffusion model runs backwards using what it learned from millions of examples, and starting from fresh noise it produces a new plausible image rather than any particular original. Decryption needs nothing but the key, and returns the exact message.</p></div>
   </div>
 </section>
 
@@ -443,7 +433,7 @@ textarea{width:100%;min-height:92px;font:15px/1.4 var(--mono);padding:10px 12px;
 footer{font-size:14px;color:var(--soft);padding-block:32px!important}footer p{max-width:100ch}footer a{color:var(--ink);text-underline-offset:3px}
 </style>
 <section class="band field edge" id="compare">
-  <h2>Cipher state and LLM latent space optimize opposite geometries</h2>
+  <div class="hd"><h2>Cipher state and AI latent space, side by side</h2><div><p>The comparison that runs through this essay fits in one table. Both kinds of internal representation are built from similar parts, layers of simple operations applied to long vectors, but they are tuned for opposite ends: one to preserve meaning, the other to destroy every trace of it for anyone without the key.</p></div></div>
   <table><thead><tr><th></th><th>Cipher internal state</th><th>LLM latent space</th></tr></thead><tbody>
   <tr><th>Optimized for</th><td data-l="Cipher state">Indistinguishability: no efficient test tells the keyed permutation from a random one.</td><td data-l="LLM latent space">Next-token loss. Useful geometry, where related contexts sit near each other, is a side effect.</td></tr>
   <tr><th>Distance that matters</th><td data-l="Cipher state">Hamming. Any nonzero input difference should land near n/2, with binomial spread.</td><td data-l="LLM latent space">Cosine or inner product, which should track meaning.</td></tr>
@@ -453,7 +443,7 @@ footer{font-size:14px;color:var(--soft);padding-block:32px!important}footer p{ma
   <tr><th>Tracking a change through depth</th><td data-l="Cipher state">Differential cryptanalysis follows Δ through rounds and bounds its probability.</td><td data-l="LLM latent space">Activation patching and attribution follow an intervention through layers, a loose analogue.</td></tr>
   <tr><th>Unplanned structure</th><td data-l="Cipher state">A flaw, possibly the start of a break.</td><td data-l="LLM latent space">Often a capability, and the thing interpretability looks for.</td></tr>
   </tbody></table>
-  <p class="end">Encryption hides content and leaves the envelope. Embeddings keep the content and are not encryption, so stored vectors need the same protection as the text.</p>
+  <p class="end">Encryption hides the content of a message and leaves its outline. Embeddings do the reverse: they keep the content, and should never be mistaken for encryption. Stored vectors deserve the same protection as the text they came from.</p>
 </section>
 <style>
 footer.band{color:var(--ink);padding-block:clamp(36px,5vw,64px)!important}.foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px 56px}

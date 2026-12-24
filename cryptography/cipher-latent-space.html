@@ -69,9 +69,9 @@ button,input,textarea{font:inherit;font-family:var(--sans);color:inherit}button{
 <header class="band field hero" id="top">
   <p class="byline"><a class="crumb" href="../index.html#cipher-latent-space">&larr; All artifacts</a> · An interactive essay in four parts · about 30 minutes · every figure runs live in your browser</p>
   <div class="say" id="map-sec">
-    <h1>Scrambled, not stirred</h1><p class="sub">What happens to messages that look alike once they are encrypted? Four ciphers give the same answer: within a few rounds, every trace of the resemblance is gone.</p>
+    <h1>Scrambled, not stirred</h1><p class="sub">What happens to messages that look alike once they are encrypted? Four ciphers give the same answer: after multiple rounds of encryption, every trace of the resemblance is gone.</p>
     <p>An AI model's latent space has hundreds or thousands of dimensions, but squashed onto a flat map, similar inputs still land near one another. A cipher also carries a hidden internal state while it works. This essay projects that state onto a map in the same way, round by round, to show what encryption is built to do: erase every trace of similarity, and do it fast.</p>
-    <p>On the map, 96 short messages of three kinds start out in three tight groups. Drag the slider to run the cipher, and within two or three rounds the groups dissolve into noise. With AES you can keep going and decrypt, and watch the groups return, but only with exactly the right key.</p>
+    <p>On the map, 96 short messages of three kinds start out in three tight groups. Drag the slider to run the cipher, and after multiple rounds of encryption the groups dissolve into noise. With AES you can keep going and decrypt, and watch the groups return, but only with exactly the right key.</p>
     <fieldset style="border:0;margin:18px 0 0;padding:0"><legend class="note" style="padding:0">Primitive</legend>
     <div class="seg" id="ciph"><label><input type="radio" name="c" value="aes" checked>AES-128</label><label><input type="radio" name="c" value="chacha">ChaCha20</label><label><input type="radio" name="c" value="ascon">Ascon</label><label><input type="radio" name="c" value="keccak">Keccak</label></div></fieldset>
   </div>

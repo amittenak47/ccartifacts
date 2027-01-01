@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="theme-color" content="#000000">
 <title>AI Chat Navigation</title>
-<meta name="claude:search" content="An interactive essay, Losing the thread, on how AI chats could be organized: skip lists, trees, graphs and canvases. Jump around a sample chat drawn as a transit map, see what each method sends to the model, weigh links with max flow and min cut, merge branches, and follow NP-hardness reductions. Also covers Kurowire, agent canvases and software factories. White page with thick blue, red and black lines.">
+<meta name="claude:search" content="An interactive essay, Losing the thread, on how AI chats could be organized: skip lists, trees, graphs and canvases. Jump around a sample chat drawn as a transit map, see what each method sends to the model, see measured weights between messages, try max flow and min cut, merge branches, and follow NP-hardness reductions. Also covers Kurowire, agent canvases and software factories. White page with thick blue, red and black lines.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;900&family=Overpass+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/transition.css">
@@ -135,6 +135,26 @@ th{font-size:14px;border-top:0;padding-bottom:6px}
 .ctl button{min-width:44px}
 button:disabled{opacity:.45;cursor:default}
 .hard{color:var(--red);font-weight:700}.easy{color:var(--blue);font-weight:700}
+.rows4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 32px}
+.rows4 li{border-top:4px solid var(--ink);padding-top:14px}
+.rows4 .q{font-weight:600;color:var(--blue);margin:8px 0}
+#arcs,#gaps{display:block;width:100%;min-width:860px;height:auto}
+#bare{display:block;width:100%;min-width:560px;height:auto}
+#arcs text,#gaps text{font-size:14px;fill:var(--ink)}
+#arcs .m{cursor:pointer}
+#arcs .m:focus-visible{outline:none}
+#arcs .m:focus-visible circle{stroke:var(--red);stroke-width:6}
+.why{columns:2;column-gap:56px;font-size:16px}
+.why li{break-inside:avoid;padding:7px 0;border-top:1px solid var(--rule)}
+.why .ok{color:var(--mute)}
+.ctl em{font-style:normal;flex:1 1 280px}
+#keep{display:grid;gap:8px}
+#keep div{display:grid;grid-template-columns:120px minmax(0,1fr) 84px;gap:14px;align-items:center}
+#keep ol{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px}
+#keep li{height:34px;border-radius:4px;border:1px solid var(--rule);display:grid;place-items:center;font-size:13px;font-weight:700}
+#keep .k{background:var(--field);border-color:var(--field);color:#fff}
+@media(max-width:860px){.rows4{grid-template-columns:repeat(2,minmax(0,1fr))}#keep div{grid-template-columns:minmax(0,1fr) auto}#keep ol{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(16,minmax(0,1fr))}}
+@media(max-width:600px){.why{columns:1}.rows4{grid-template-columns:minmax(0,1fr)}#keep ol{grid-template-columns:repeat(8,minmax(0,1fr))}}
 
 /* order */
 .do li{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1.3fr);gap:6px 28px;padding:20px 0;border-top:1px solid var(--rule);align-items:baseline}
@@ -170,11 +190,11 @@ button:disabled{opacity:.45;cursor:default}
     <div><h1>Losing the thread</h1>
       <p class="stand">What happens to a long conversation when every message is tied only to the one before it? You scroll, and the AI forgets. Both troubles have the same cure: better links.</p></div>
     <div>
-      <p>An AI chat is stored as a linked list. Each message points to the one before it, and the only way back is step by step. This essay gives the list express lanes, then puts weights on the links, and follows what becomes possible. Some questions about a conversation turn out to have fast, exact answers. Others belong to a famous family of problems for which nobody has ever found one.</p>
+      <p>An AI chat is stored as a linked list. Each message points to the one before it, and the only way back is step by step. This essay gives the list express lanes, then measures how much each message leans on the others, and follows what becomes possible. Some questions about a conversation turn out to have fast, exact answers. Others belong to a famous family of problems for which nobody has ever found one.</p>
       <p>On the map, a 32-message chat runs along the bottom line, and its topics and decisions ride on two faster lines above. Click any stop, and the yellow track shows the shortest route from where you were.</p>
     </div>
   </div>
-  <nav class="scroll" aria-label="Sections"><a href="#try">Lanes</a><a href="#shapes">Shapes</a><a href="#context">Context</a><a href="#able">Links</a><a href="#flow">Max flow</a><a href="#cuts">Min cuts</a><a href="#merge">Merging</a><a href="#np">Reductions</a><a href="#kurowire">Kurowire</a><a href="#others">Products</a><a href="#build">What to build</a><a href="#sources">References</a></nav>
+  <nav class="scroll" aria-label="Sections"><a href="#try">Lanes</a><a href="#shapes">Shapes</a><a href="#context">Context</a><a href="#able">Links</a><a href="#weights">Weights</a><a href="#flow">Max flow</a><a href="#cuts">Min cuts</a><a href="#merge">Merging</a><a href="#cover">Vertex cover</a><a href="#np">Reductions</a><a href="#kurowire">Kurowire</a><a href="#others">Products</a><a href="#build">What to build</a><a href="#sources">References</a></nav>
 </div></header>
 
 <main>
@@ -200,7 +220,7 @@ button:disabled{opacity:.45;cursor:default}
   <div class="two gap2">
     <div class="body"><p>In a linked list, every item knows only its neighbour. That is a fine way to record a conversation and a poor way to return to one: to get from message 400 back to message 40, you pass everything in between. A skip list repairs this by adding faster lanes above the list. A few items are promoted to the lane above, a few of those to the lane above that, and a search rides the top lane until it is close, then steps down.</p>
     <p>There are two readers to think about. One is you, scrolling. The other is the model, which has no memory of the chat between replies and sees only the text the app decides to send. A lane that helps you jump to a decision also lets the model read that decision without the hundred messages around it. The jump is the small win; the reading is the large one.</p></div>
-    <div class="body"><p>The first part compares seven shapes a conversation can take. The second shows what each choice lets the model see. The third puts weights on the links and asks how much of a conversation stands behind each direction it could take next, a question answered by maximum flow and its mirror image, the minimum cut. The fourth finds the point where such questions stop being easy, and proves it by disguising known hard problems as chats. The last part looks at Kurowire and other products, and at what is worth building first.</p>
+    <div class="body"><p>The first part compares seven shapes a conversation can take. The second shows what each choice lets the model see. The third measures a weight for every pair of messages, and uses maximum flow and its mirror image, the minimum cut, to ask how much of the chat stands behind each direction it could take next. The fourth follows several of those directions at once, finds that merging them back together soon stops being easy, and shows why by disguising known hard problems as chats. The last part looks at Kurowire and other products, and at what is worth building first.</p>
     <p>Each section starts from the idea in plain words, and most then hand you a figure to try it on. You jump between stops, change a weight or drop a decision, and watch the answer move.</p></div>
   </div>
   <div class="two gap">
@@ -208,16 +228,17 @@ button:disabled{opacity:.45;cursor:default}
     <ol class="finds gap2">
       <li>Going from message 31 back to message 11 takes 20 steps by scrolling and 6 by lanes.</li>
       <li>Sending only the labels and the six messages that matter uses 28% of the chat's text, and still answers all four test questions. Keeping the last ten messages uses 31% and misses two of them.</li>
-      <li>Three links reach the shared trail map with a combined weight of 8, yet only 7 units of support get through, because everything passes through one early decision.</li>
-      <li>Merging two branches at the lowest cost is a flow problem, and a computer solves it at once. Merging three is NP-hard, and adding a third branch to the figure already means checking 2,048 combinations.</li>
+      <li>A conversation can have weights. Hiding one message at a time from a small model gives a number for each of the 496 pairs, and the strongest link joins "Closures are urgent" to the reply that acts on it.</li>
+      <li>Those weights alone mark four of the five places where the chat changes topic. They also show links that work against each other, more than a third of them.</li>
+      <li>Merging two branches at the lowest cost is a flow problem, and a computer solves it at once. Merging three is NP-hard, and so is choosing the few messages most closely tied together.</li>
       <li>Kurowire links many chats together and leaves each chat a straight line. It solves a different problem from the one this essay starts with.</li>
     </ol></div>
     <div><h3>Contents</h3>
     <dl class="toc gap2">
       <dt>Part one: the shape of a conversation</dt><dd><a href="#try">Losing the thread</a><a href="#intro">The long way round</a><a href="#shapes">All shapes and sizes</a></dd>
       <dt>Part two: what the model reads</dt><dd><a href="#context">Out of sight, out of mind</a><a href="#able">Chapter and verse</a></dd>
-      <dt>Part three: weighing the links</dt><dd><a href="#flow">Go with the flow</a><a href="#cuts">Cut to the chase</a></dd>
-      <dt>Part four: where it gets hard</dt><dd><a href="#merge">Two's company, three's a crowd</a><a href="#np">Wolves in sheep's clothing</a></dd>
+      <dt>Part three: weighing the links</dt><dd><a href="#scene">Where to next?</a><a href="#weights">Worth their weight</a><a href="#flow">Go with the flow</a><a href="#cuts">Cut to the chase</a></dd>
+      <dt>Part four: where it gets hard</dt><dd><a href="#merge">Two's company, three's a crowd</a><a href="#cover">Stripped to the bones</a><a href="#np">Wolves in sheep's clothing</a></dd>
       <dt>Part five: the products</dt><dd><a href="#kurowire">Many hands, no assembly line</a><a href="#others">Missing the trees for the forest</a></dd>
       <dt>Closing</dt><dd><a href="#build">First things first</a><a href="#sources">Method and references</a></dd>
     </dl></div>
@@ -266,7 +287,7 @@ button:disabled{opacity:.45;cursor:default}
 { "id": "m27", "parent": "m26", "lane": 2,
   "topic": "closures", "label": "Closures send at once",
   "replaces": "m17",
-  "leans_on": { "m17": 3, "m3": 2 } }   // weights, used in part three
+  "leans_on": { "m23": 1.8, "m17": 1.6 } }   // bits, measured in part three
 
 // what the model can call
 outline(chat)         // labels and ids, no message text
@@ -276,98 +297,179 @@ merge(branch, into)   // the result returns as one linked message</code></pre></
   <p class="gap2 small mute">A sketch for this essay, not any product's API. The weak point is the labels: a message nobody labels well is a message the model will not find, so plain text search belongs beside them.</p>
 </div></section>
 
+<section class="band" id="scene" style="background:var(--soft)"><div class="in">
+  <h2>Where to next?</h2>
+  <p class="stand">The sample chat plans an app for hikers, and it could go on in many directions. Parts three and four follow four of them.</p>
+  <div class="two gap2">
+    <div class="body"><p>In 32 messages, a hiker and a helper settle what the app must do. It works offline, because most trails have no signal. Reports are kept on the phone in SQLite, a small database. They wait in a queue until there is wifi. Each report carries one photo, and news of a closed trail is sent at once.</p></div>
+    <div class="body"><p>Message 32 ends with a test: give the form to five hikers. Nothing is fixed after that. Here are four things you might type as message 33, each opening a different direction. Keep them in mind, because the next sections ask how well the chat supports each one, and then what happens when you follow several at once.</p></div>
+  </div>
+  <ul class="rows4 gap">
+    <li><h3>Weekend test</h3><p class="q">"Where do I find five hikers for the weekend?"</p><p>Build the smallest version and try it on real trails.</p></li>
+    <li><h3>Shared trail map</h3><p class="q">"Can hikers see all the reports on one shared map?"</p><p>Everyone's reports in one place, not only your own.</p></li>
+    <li><h3>Closure alerts</h3><p class="q">"Can people get an alert when a trail closes?"</p><p>A warning that reaches hikers before they set out.</p></li>
+    <li><h3>Photo journal</h3><p class="q">"Could the photos become a journal of each hike?"</p><p>A personal diary, made from pictures already taken.</p></li>
+  </ul>
+</div></section>
+
+<section class="band" id="weights"><div class="in">
+  <h2>Worth their weight</h2>
+  <p class="stand">Can a conversation itself have weights, one for every pair of messages? Nobody stores them, but they can be measured.</p>
+  <div class="two gap2">
+    <div class="body"><p>A language model has weights of its own, the numbers fixed during training, and they do not change as you talk. The weights here are a different kind. They belong to one conversation, and each says how much a later message leans on an earlier one.</p>
+    <p>There is a direct way to find out: take the earlier message away and see what happens. A model gives every message a probability, given what came before. If message 26 becomes much harder to predict once message 25 is gone, then 26 was leaning on 25. Researchers call this <a href="https://arxiv.org/abs/2411.15102">leave-one-out attribution</a>, and use it to trace which sources an answer came from.</p></div>
+    <div class="body"><p>The figure shows the result for the whole sample chat, measured with SmolLM2, a small open model. The unit is the bit: a weight of 1 means the later message was twice as likely with the earlier one present. Blue links above the line helped. Red links below it did the opposite, and the later message was easier to predict without them.</p>
+    <p>A model's attention might look like a shortcut, since it is already a set of weights between words. But it is spread over many layers, and <a href="https://arxiv.org/abs/1902.10186">one well-known study</a> found that it often disagrees with other measures of what mattered. Taking a message away tests the effect itself.</p></div>
+  </div>
+  <div class="tabs" id="arcb" role="group" aria-label="What to show"></div>
+  <figure>
+    <div class="scroll"><svg id="arcs" viewBox="0 0 1000 284" role="group" aria-label="The 32 messages in a row, joined by arcs for the measured weights between them. Each message can be selected."></svg></div>
+    <figcaption class="small gap2"><b>The weights of a conversation.</b> Click a message to see only its links. Arcs to its left show what it leans on, and arcs to its right show what leans on it. Thicker means more bits. Links under 0.3 bits are left out.</figcaption>
+  </figure>
+  <p class="gap2" id="arcsay" aria-live="polite" style="max-width:none"></p>
+  <div class="two gap">
+    <div><h3>What the weights get right</h3><p class="gap2">The strongest link joins "Closures are urgent" to the reply that sends closures separately. "People will want photos" pulls in the line about photo size. Nobody told the model which messages belong together; the links come only from how much each one helps to predict the next.</p></div>
+    <div><h3>What they miss</h3><p class="gap2">A weight shows what this model used, not what the argument needs. Message 27 replaces the rule in message 17, and a person sees that at once, yet the measured link is only <span id="w1727"></span> bits. A larger model would give different numbers. That is why the next section keeps a second set of weights, made by hand.</p></div>
+  </div>
+</div></section>
+
 <section class="band" id="flow" style="background:var(--soft)"><div class="in">
   <h2>Go with the flow</h2>
-  <p class="stand">How much of a conversation stands behind each direction it could take next? Put a weight on every link, and the answer is a maximum flow.</p>
+  <p class="stand">How much of the conversation stands behind each of the four directions? Once the links have weights, the answer is a maximum flow.</p>
   <div class="two gap2">
-    <div class="body"><p>So far a link either exists or it does not. In a real conversation some links are stronger than others. The decision to shrink photos leans hard on the decision to queue uploads; it leans hardly at all on the first sentence of the chat. Write that strength as a number, its weight, and the conversation becomes a network of pipes, each with a limit on what it can carry.</p>
-    <p>Now pick an avenue, something the chat could turn to next. Pour support in at the opening idea, let it run along the links, and ask how much can arrive at the avenue without overfilling any pipe. That amount is the maximum flow. It is high when many strong, separate lines of reasoning lead there, and low when everything hangs on one weak remark.</p></div>
-    <div class="body"><p>What stops more from arriving? Some set of links is full, and together they separate the idea from the avenue. The cheapest such set is called the minimum cut. In 1956 Lester Ford and Delbert Fulkerson proved that the two numbers are always equal: the most that can get through is exactly the capacity of the narrowest place. They had been given the problem as a question about a rail network joining two cities, which suits this map rather well.</p>
-    <p>For a conversation, the cut is the useful half. It names the few links an avenue truly depends on, and so the decisions to look at again before spending a week on it.</p></div>
+    <div class="body"><p>Thirty-two messages are hard to follow on one drawing, so start with the decisions. The figure shows the chat's main decisions as stops and the four directions as dashed circles at the right. The weights here are set by hand, from 1 to 9, for how strongly one decision supports the next.</p>
+    <p>Now treat every link as a pipe that can carry only as much as its weight. Pour support in at the opening idea and ask how much can reach the direction you picked without overfilling any pipe. That amount is the maximum flow. It is high when strong, separate lines of reasoning lead there, and low when everything hangs on one weak remark.</p></div>
+    <div class="body"><p>What stops more from arriving? Some set of links is full, and together they separate the idea from the direction. The cheapest such set is called the minimum cut. In 1956 Lester Ford and Delbert Fulkerson proved that the two numbers are always equal: the most that can get through is exactly the capacity of the narrowest place. They had been given the problem as a question about a rail network joining two cities, which suits this map rather well.</p>
+    <p>For a conversation, the cut is the useful half. It names the few links a direction truly depends on, and so the decisions to look at again before spending a week on it.</p></div>
   </div>
-  <div class="tabs" id="avs" role="group" aria-label="Avenues"></div>
+  <div class="tabs" id="avs" role="group" aria-label="Directions"></div>
   <figure>
-    <div class="scroll"><svg id="net" viewBox="0 0 1000 440" role="group" aria-label="Weighted network of the sample chat, from the opening idea on the left to four possible avenues on the right. Each link can be selected to change its weight."></svg></div>
-    <figcaption class="small gap2"><b>Support flowing to one avenue.</b> Width shows weight, blue shows the part in use, and red marks the minimum cut. The label on each link reads used / weight. Every link runs from left to right. The weights are set by hand for this example.</figcaption>
+    <div class="scroll"><svg id="net" viewBox="0 0 1000 440" role="group" aria-label="Weighted network of the sample chat's decisions, from the opening idea on the left to the four directions on the right. Each link can be selected to change its weight."></svg></div>
+    <figcaption class="small gap2"><b>Support flowing to one direction.</b> Width shows weight, blue shows the part in use, and red marks the minimum cut. The label on each link reads used / weight. Every link runs from left to right.</figcaption>
   </figure>
   <div class="out">
     <div><div class="big" id="fval"></div><p id="fsub"></p>
       <div class="ctl gap2"><span id="ename"></span><button id="eminus" aria-label="Lower the weight of the selected link">−</button><b id="ew"></b><button id="eplus" aria-label="Raise the weight of the selected link">+</button><button id="ereset">Reset weights</button></div></div>
     <div class="body" aria-live="polite"><p id="fsay"></p><p>Click any link to select it, then change its weight. Raising a link outside the red cut changes nothing at all, however important it looks. Only the narrowest place decides.</p></div>
   </div>
+  <h3 class="gap">The same question, message by message</h3>
+  <p class="gap2">The measured weights allow the same calculation on all 32 messages. Support enters at message 1, flows along every blue link, and ends at the question you might type next.</p>
+  <table class="stack gap2"><thead><tr><th style="width:24%">Direction</th><th style="width:20%">By hand, on decisions</th><th style="width:20%">Measured, in bits</th><th>Where the measured cut falls</th></tr></thead><tbody id="cmp"></tbody></table>
   <div class="two gap">
-    <div><h3>Where the weights come from</h3><p class="gap2">A program can estimate them in several ways: how close two messages are in meaning, whether one quotes or names the other, whether you pinned it, or what a model says when asked which earlier messages an answer relied on. All of these are guesses, and the flow can be no better than the guesses that go into it.</p></div>
-    <div><h3>What flow does not measure</h3><p class="gap2">Water that goes down one pipe is gone from the others. Knowledge is not like that: one message can inform ten later ones without being used up. So the number should be read as support, how much independent reasoning backs an avenue, and not as an amount of information.</p></div>
+    <div><h3>Why the two disagree</h3><p class="gap2">By hand, closure alerts are well supported, because a decision about closures leads straight to them. The model measured almost nothing: that question was nearly as easy to guess without any one message. The weekend test scores high because message 32 already mentions five hikers and a weekend. Hand weights follow the argument, and measured weights follow the words.</p></div>
+    <div><h3>What flow does not measure</h3><p class="gap2">Water that goes down one pipe is gone from the others. Knowledge is not like that: one message can inform ten later ones without being used up. So the number should be read as support, how much separate backing a direction has, and not as an amount of information.</p></div>
   </div>
 </div></section>
 
-<section class="band" id="cuts" style="background:var(--soft);padding-top:0"><div class="in">
+<section class="band" id="cuts"><div class="in">
   <h2>Cut to the chase</h2>
-  <p class="stand">Once a question can be drawn as a cut, a computer can answer it exactly and fast. Four everyday chat decisions can.</p>
-  <ul class="kv gap">
-    <li><h3>Where does one topic end?</h3><p>Link every pair of messages by how similar they are, and a change of topic is a place where the chat can be cut cheaply. Igor Malioutov and Regina Barzilay used this in 2006 to <a href="https://aclanthology.org/P06-1004/">split recorded lectures into topics</a>. A plain minimum cut tends to slice off a single stray message, so they used the normalized cut, which weighs each cut against the size of the pieces. In a general graph that version is NP-complete. On a line, where topics must be unbroken stretches, they solved it exactly.</p></li>
-    <li><h3>Which messages should be sent?</h3><p>Give each message a score for being relevant, and each pair a penalty for being separated. The best split into "send" and "leave out" is a minimum cut. Bo Pang and Lillian Lee did this with <a href="https://aclanthology.org/P04-1035/">sentences in film reviews</a> in 2004, keeping the opinions and dropping the plot. A rule such as "never send 27 without 17" fits as well, as a link too heavy to cut; Jean-Claude Picard solved <a href="https://ideas.repec.org/a/inm/ormnsc/v22y1976i11p1268-1272.html">that form</a> in 1976.</p></li>
-    <li><h3>How should two agents share the work?</h3><p>Each task costs something on either agent, and two tasks that depend on each other cost extra when they are split up. Harold Stone showed in 1977 that <a href="https://doi.org/10.1109/TSE.1977.233840">sharing a program between two processors</a> in this way is a minimum cut. Replace processors with agents and the arithmetic is the same.</p></li>
-    <li><h3>What has to give when two branches merge?</h3><p>Two branches made different decisions, and some of them clash. Dropping the cheapest set of decisions that leaves no clash is also a minimum cut. The next section lets you try it, and then adds one more branch.</p></li>
+  <p class="stand">A cut can also find where one subject ends and the next begins, using nothing but the weights.</p>
+  <p class="gap2">Between any two neighbouring messages there is a gap, and some links cross it. Add up the blue links across each gap and you have the price of cutting the chat there. Where the talk runs on, the price is high. Where the subject changes, few links cross, and the price dips.</p>
+  <figure class="gap2">
+    <div class="scroll"><svg id="gaps" viewBox="0 0 1000 250" role="img" aria-label="Bar chart of the total weight crossing each gap between neighbouring messages. Bars that dip below both neighbours are marked in red, and the starts of topics are labelled."></svg></div>
+    <figcaption class="small gap2"><b>The price of cutting at each gap, in bits.</b> Red bars are dips, cheaper than both neighbours. Labels mark where a new topic was placed by hand on the map in part one.</figcaption>
+  </figure>
+  <p class="gap2" id="gapsay"></p>
+  <p class="gap2">Four other chat problems turn into cuts in the same way, and each has a fast, exact answer.</p>
+  <ul class="kv gap2">
+    <li><h3>Splitting a long talk into topics</h3><p>Igor Malioutov and Regina Barzilay used cuts in 2006 to <a href="https://aclanthology.org/P06-1004/">divide recorded lectures</a>. They weighed each cut against the size of the pieces, so that one stray message is not sliced off alone. In a general graph that version is NP-complete. On a line, where topics must be unbroken stretches, they solved it exactly.</p></li>
+    <li><h3>Choosing which messages to send</h3><p>Give each message a score for being relevant, and each pair a penalty for being separated. The best split into "send" and "leave out" is a minimum cut. Bo Pang and Lillian Lee did this with <a href="https://aclanthology.org/P04-1035/">sentences in film reviews</a> in 2004. The weights measured above could serve as the penalties.</p></li>
+    <li><h3>Sharing work between two agents</h3><p>Each task costs something on either agent, and two tasks that lean on each other cost extra when they are split up. Harold Stone solved this for <a href="https://doi.org/10.1109/TSE.1977.233840">two processors</a> in 1977, and the arithmetic is the same for agents.</p></li>
+    <li><h3>Merging two branches</h3><p>Two branches made different decisions, and some of them clash. The cheapest way to settle every clash is a minimum cut as well. The next part starts there.</p></li>
   </ul>
 </div></section>
 
-<section class="band" id="merge"><div class="in">
+<section class="band" id="merge" style="background:var(--soft)"><div class="in">
   <h2>Two's company, three's a crowd</h2>
-  <p class="stand">Merging two branches has a fast, exact answer. Add a third, and no fast method is known that always finds the best one.</p>
+  <p class="stand">Follow two directions at once, and bringing them back together has a fast, exact answer. Follow three, and no fast method is known that always finds the best one.</p>
   <div class="two gap2">
-    <p>Suppose the trail app was explored in separate branches, and you now want one plan. Each decision below carries a cost, the work that is lost if you drop it. A red line joins two decisions that cannot both stand. Inside a branch nothing clashes, because each branch was a consistent conversation. The figure opens with the obvious plan: for every clash, drop the cheaper side. It works, and it is not the best.</p>
-    <p>Click decisions to drop them or bring them back, and try to clear every line for less. Dropping one costly decision can settle several clashes at once, which is exactly what the clash-by-clash plan cannot see. Then switch to three branches, and notice how the same trick gets harder to judge by eye.</p>
+    <div class="body"><p>So far each direction was judged on its own. In practice you might try several. Suppose you open one branch for the weekend test and another for the shared trail map. Each is a conversation of its own, and each comes back with decisions. The test wants the app kept small: no accounts, no tracking. The map wants names, comments and live positions.</p>
+    <p>Now you want one plan, and some of those decisions cannot both stand. Names on reports need accounts, for example, and the test ruled accounts out. Something has to go.</p></div>
+    <div class="body"><p>In the figure, each card is a decision, and the number on it is the cost of dropping it, in work lost. A red line joins two decisions that clash. Click a card to drop it, and its lines are settled. The goal is to settle every line at the lowest total cost.</p>
+    <p>The figure opens with the obvious plan: for every clash, drop the cheaper side. It works, and it is not the best. Dropping one costly decision can settle several clashes at once, which a clash-by-clash plan cannot see. Once you have beaten it, add closure alerts as a third branch.</p></div>
   </div>
   <div class="tabs" id="brs" role="group" aria-label="Number of branches"><button data-b="2">Two branches</button><button data-b="3">Three branches</button></div>
   <figure>
     <div class="scroll"><svg id="clash" role="group" aria-label="Decisions in each branch, joined by lines where they clash. Each decision can be dropped or kept."></svg></div>
-    <figcaption class="small gap2"><b>Decisions that cannot both stand.</b> The number on each card is the cost of dropping it. Solid red lines are clashes still open; thin dashed lines are settled. The branches are invented.</figcaption>
+    <figcaption class="small gap2"><b>Decisions that cannot both stand.</b> Solid red lines are clashes still open, and thin dashed lines are settled. The decisions and their costs are invented.</figcaption>
   </figure>
   <div class="out">
     <div aria-live="polite"><div class="big" id="mval"></div><p id="msub"></p></div>
     <div><div class="tabs" style="margin-top:0"><button id="mbest">Show the cheapest plan</button><button id="mgreedy">Drop the cheaper side</button><button id="mclear">Keep everything</button></div><p id="msay" aria-live="polite"></p></div>
   </div>
+  <h3 class="gap">Why each pair clashes</h3>
+  <ul class="why gap2" id="why"></ul>
   <div class="two gap">
-    <div><h3>Why two branches are easy</h3><p class="gap2">With two branches, every clash runs from one side to the other, so the graph is bipartite. Draw a pipe into each decision of the first branch and out of each decision of the second, as wide as its cost, and make the clashes unlimited. A cut must then drop one side of every clash, and the cheapest cut is the cheapest merge. With equal costs this is Dénes Kőnig's theorem of 1931.</p></div>
-    <div><h3>Why the third one breaks it</h3><p class="gap2">A cut divides things into two sides, and here there are three. Clashes can now run in a loop, as between "No accounts", "Comments" and "Ranger checks first", and no choice of sides puts a loop of three cleanly across one cut. That shows only that this method fails. To show that every fast method would be a surprise takes a different kind of argument, and it comes next.</p></div>
+    <div><h3>Why two branches are easy</h3><p class="gap2">With two branches, every line runs from one side to the other. Draw a pipe into each decision of the first branch and out of each decision of the second, as wide as its cost, and make the clashes unlimited. A cut must then drop one end of every clash, so the cheapest cut is the cheapest merge. It is the same calculation as the flow in part three.</p></div>
+    <div><h3>Why the third one breaks it</h3><p class="gap2">A cut has two sides, and now there are three branches. Clashes can run in a loop, as between "No accounts", "Comments" and "Ranger checks first", and a loop of three cannot be laid across one cut. So this method fails. Perhaps a cleverer one exists? The next two sections show why that would be a great surprise.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="cover"><div class="in">
+  <h2>Stripped to the bones</h2>
+  <p class="stand">Take away the app, the hikers and the names, and what remains of the merge is a problem with a name of its own: vertex cover.</p>
+  <p class="gap2">This is the figure you were just working on, with the words removed. Each decision has become a point, and each clash a line between two points. The points you dropped are filled in.</p>
+  <figure class="gap2">
+    <div class="scroll"><svg id="bare" role="img" aria-label="The merge figure above without its labels: points joined by lines, with the dropped decisions filled in."></svg></div>
+    <figcaption class="small gap2"><b>The same merge, as a bare graph.</b> It follows the plan above. Change that plan and this changes with it.</figcaption>
+  </figure>
+  <div class="two gap">
+    <table><thead><tr><th>In the merge</th><th>In the graph</th></tr></thead><tbody>
+      <tr><td>A decision</td><td>A point, or vertex</td></tr>
+      <tr><td>A clash between two decisions</td><td>A line, or edge</td></tr>
+      <tr><td>Dropping a decision</td><td>Choosing a point</td></tr>
+      <tr><td>Every clash is settled</td><td>Every line touches a chosen point</td></tr>
+      <tr><td>The cheapest plan</td><td>The smallest vertex cover</td></tr>
+    </tbody></table>
+    <div class="body"><p>A vertex cover is a set of points that touches every line. Finding the smallest one is a classic problem, and it has been known since 1972 to be NP-hard. If the points have costs, you look for the cheapest set instead of the smallest.</p>
+    <p>It is tempting to stop here and say that merging is hard because vertex cover is. That does not follow yet. Merges are a special kind of graph, since decisions inside one branch never clash, and special kinds can be easy. Two branches are the proof: they are vertex cover too, and a flow solves them. To show that three branches are hard, the argument has to run the other way.</p></div>
   </div>
 </div></section>
 
 <section class="band" id="np" style="padding-top:0"><div class="in">
   <h2>Wolves in sheep's clothing</h2>
-  <p class="stand">How do you show that a chat feature is hard to build perfectly? Take a problem already known to be hard, and dress it up as a chat.</p>
+  <p class="stand">How do you show that a chat problem is hard? Take a problem already known to be hard, and dress it up as a chat.</p>
   <div class="two gap2">
     <div class="body"><p>NP is the class of problems whose answers are easy to check, even if they are not easy to find. Given a merge plan, anyone can confirm that no clash is left and add up the cost. Finding the cheapest plan is another matter. A problem is called NP-hard when every problem in NP can be rewritten as a case of it, so a fast method for one would be a fast method for all. Nobody has found such a method, and nobody has proved that none exists. Most researchers expect that there is none.</p></div>
-    <div class="body"><p>The rewriting is called a reduction, and its direction matters. To show that merging is hard, you turn a known hard problem into a merge, so that anyone who could merge quickly could solve the hard problem too. Going the other way proves nothing: even easy problems can be written as hard ones. Richard Karp made the method famous in 1972 with a list of <a href="https://link.springer.com/chapter/10.1007/978-1-4684-2001-2_9">21 problems</a>, and several of them are hiding in a chat window.</p></div>
+    <div class="body"><p>The rewriting is called a reduction, and its direction matters. The last section turned a merge into a vertex cover, which shows only that merging is no harder than vertex cover. Now we go back: turn any vertex cover problem into a merge. Then anyone who could merge three branches quickly could solve every vertex cover quickly. Richard Karp made this method famous in 1972 with a list of <a href="https://link.springer.com/chapter/10.1007/978-1-4684-2001-2_9">21 hard problems</a>.</p></div>
   </div>
 
-  <h3 class="gap">Disguise one: vertex cover as a three-branch merge</h3>
+  <h3 class="gap">Disguise one: any graph, as a three-branch merge</h3>
   <div class="two gap2">
-    <p>Vertex cover is on Karp's list. Given any graph, choose as few points as possible so that every line has at least one chosen end. Merging three branches looks narrower, since clashes inside a branch are not allowed. A trick of Svatopluk Poljak's from 1974 closes the gap: replace every line with a path of three, by placing two new points on it.</p>
-    <p>Put the original points in branch one, and the two new points of each line in branches two and three. Now nothing clashes inside a branch, whatever graph you began with. Each line adds exactly one to the smallest number of decisions to drop, so a fast three-branch merge would solve vertex cover on every graph.</p>
+    <p>Start with any graph, such as the triangle below. It cannot be a merge as it stands, because its points have not been sorted into branches. A trick of Svatopluk Poljak's from 1974 sorts them: put two new points on every line, so that each line becomes a path of three.</p>
+    <p>The original points go in branch one, and the two new points of each line go in branches two and three. Nothing clashes inside a branch any more, so this is a proper three-branch merge. Each line adds exactly one to the number of decisions you must drop. Solve the merge, subtract the number of lines, and you have solved the graph you started with.</p>
   </div>
   <figure class="gap2">
     <div class="scroll"><svg id="red" viewBox="0 0 1000 290" role="img" aria-label="Left, a triangle graph with points p, q and r. Right, the same graph as a three-branch merge: p, q and r sit in branch one, and each line of the triangle has become a path with one new point in branch two and one in branch three."></svg></div>
-    <figcaption class="small gap2"><b>A triangle, in disguise.</b> The triangle needs 2 points to cover its 3 lines. The merge needs 2 + 3 = 5 decisions dropped. Filled points show one smallest choice on each side.</figcaption>
+    <figcaption class="small gap2"><b>A triangle, in disguise.</b> The triangle needs 2 points to touch its 3 lines. The merge needs 2 + 3 = 5 decisions dropped. Filled points show one smallest choice on each side.</figcaption>
   </figure>
 
-  <div class="two gap">
-    <div><h3>Disguise two: clique as a token budget</h3>
-    <div class="body gap2"><p>The last part had a fast answer to "which messages should be sent, if some need others to make sense?" Add a limit on length, and the answer is gone.</p>
-    <p>Take any graph and ask whether it holds a clique of size k: k points, all joined to one another. Write one message for each point, worth nothing, and one for each line, worth 1, which makes no sense without the messages for its two ends. Allow k + k(k−1)/2 messages in all. The only way to collect a worth of k(k−1)/2 is to send k points with every possible line between them, and that is a clique. So the same selection is easy without a budget and NP-hard with one.</p></div></div>
-    <div><h3>Disguise three: set cover as a short reading list</h3>
-    <div class="body gap2"><p>Suppose a question depends on several facts, each message contains a few of them, and you want the fewest messages that together contain them all. No disguise is needed here, because this is set cover word for word: the facts are the elements, and the messages are the sets.</p>
-    <p>A simple rule still does well. Keep taking the message that adds the most facts not yet covered, and the list is never longer than the best one by more than a factor of about ln n, for n facts. Recent work on <a href="https://arxiv.org/abs/2512.25052">choosing passages under a token budget</a> proceeds in the same spirit: it calls exact selection NP-hard and picks greedily, scoring each passage on what it adds.</p></div></div>
+  <h3 class="gap">Disguise two: a clique, as the messages to keep</h3>
+  <div class="two gap2">
+    <div class="body"><p>Hard problems hide in the weights between messages as well. Suppose the model has room for only k messages, and you want to keep the k that lean on each other most. Add up the measured links inside the set, and look for the largest total.</p>
+    <p>To see why this is hard, take any graph and make each point a message. Give two messages a link of weight 1 if their points are joined, and 0 if not. The best k messages reach a total of k(k−1)/2 only if every pair among them is joined. Such a set is called a clique, and finding one is on Karp's list.</p></div>
+    <div class="body"><p>The figure does it for the sample chat. The quick method starts with the strongest pair and keeps adding the message most tied to the set. The exact method tries every set of that size.</p>
+    <p>Notice what the best six leave out: SQLite, and the rule that the app must work offline. Messages can be closely tied to each other and still not be the ones that matter. Work on <a href="https://arxiv.org/abs/2512.25052">choosing passages for a model</a> uses a quick method too, and scores each passage for relevance to the question as well.</p></div>
+  </div>
+  <div class="ctl gap2"><button id="kminus" aria-label="Keep one fewer">−</button><b id="kval"></b><button id="kplus" aria-label="Keep one more">+</button><em id="ksay" aria-live="polite"></em></div>
+  <div id="keep" class="gap2"></div>
+
+  <h3 class="gap">Disguise three: minus signs, and a cut that turns hard</h3>
+  <div class="two gap2">
+    <div class="body"><p>Every cut in part three used only the blue links. The red ones were set aside, and there are many of them: <span id="negs"></span> of the 496 measured links between messages are below zero. What if they count?</p>
+    <p>Say you want to sort the messages into two groups, in any way you like, so that the links you break are worth as little as possible. Blue links pull messages together, and red links push them apart. That is a natural thing to ask, and it is no longer a minimum cut that flow can find, because a pipe cannot carry less than nothing.</p></div>
+    <div class="body"><p>It is in fact NP-hard. Take a graph and make every link −1. The cheapest split is now the one that breaks as many links as it can. That is the maximum cut, another problem on Karp's list.</p>
+    <p>So sorting a conversation into two groups is easy while its messages only support each other, and hard once some of them work against each other. This chat does both, and a longer one is likely to as well.</p></div>
   </div>
 
   <h3 class="gap">A field guide</h3>
-  <p class="gap2">The pattern repeats across the features a chat app might offer. Small changes to the question move it from one side of the line to the other.</p>
+  <p class="gap2">The same pattern runs through the features a chat app might offer. A small change to the question moves it from one side of the line to the other.</p>
   <table class="stack gap2"><thead><tr><th style="width:27%">What you ask of the chat</th><th style="width:22%">The problem underneath</th><th style="width:15%">Verdict</th><th>What to do about it</th></tr></thead><tbody id="guide"></tbody></table>
 
   <div class="two gap">
     <div><h3>What hardness does not say</h3><div class="body gap2"><p>NP-hard describes the worst case, as the input grows without limit. It does not say that your chat is a worst case. The three-branch figure has 11 decisions and 2,048 possible plans, and the page tries them all before you can blink. At 60 decisions the same search would face more than 10¹⁸.</p><p>Size in the wrong place is what hurts. If only k decisions need dropping, a search that branches on one clash at a time looks at no more than 2ᵏ cases, however long the chat is.</p></div></div>
-    <div><h3>What saves a real conversation</h3><div class="body gap2"><p>Most chats are nearly lines or trees, and many hard problems turn easy there. Topic splitting is NP-complete on general graphs and exact on a line. The shortest trail joining a set of messages is NP-hard in a general graph, and in a tree there is only one.</p><p>And the weights are guesses. A plan that is exactly optimal for guessed numbers is not worth much more than one that is nearly so. The sensible use of these results is to know which features can promise the best answer, and which should offer a good one and let you change it.</p></div></div>
+    <div><h3>What saves a real conversation</h3><div class="body gap2"><p>A chat is nearly a line, and hard problems often turn easy on a line. Cutting it into topics is one of them, as long as each topic is an unbroken stretch.</p>
+    <p>And the weights are estimates. A plan that is exactly best for estimated numbers is not worth much more than one that is nearly so. The sensible use of these results is to know which features can promise the best answer, and which should offer a good one and let you change it.</p></div></div>
   </div>
 </div></section>
 
@@ -443,7 +545,7 @@ merge(branch, into)   // the result returns as one linked message</code></pre></
     <li><span class="num">3</span><h3>Show what the model will read next</h3><p>Fixes "why did it forget?" List the messages sent whole, summarized and left out, and let people change the list.</p></li>
     <li><span class="num">4</span><h3>Make branches say what they inherit</h3><p>Fixes dead ends that keep steering the answer. State it at the top: "Knows messages 1 to 18."</p></li>
     <li><span class="num">5</span><h3>Bring branches back, two at a time</h3><p>Fixes good ideas stranded in another tab. A branch returns as one message that links to its source. With two branches the app can offer the cheapest set of decisions to drop; with more it should offer a good one and say so.</p></li>
-    <li><span class="num">6</span><h3>Point out the narrow places</h3><p>Fixes weeks spent on a weak assumption. When a new avenue hangs on one or two links, name them and ask whether they still hold.</p></li>
+    <li><span class="num">6</span><h3>Point out the narrow places</h3><p>Fixes weeks spent on a weak assumption. When a new direction hangs on one or two links, name them and ask whether they still hold.</p></li>
     <li><span class="num">7</span><h3>Then offer a canvas</h3><p>Useful once several agents or projects run at once. For one conversation it is mostly extra work.</p></li>
   </ol>
   <p class="gap">A chat remembers everything and finds almost nothing. Links are how it finds things, and weights are how it knows which of them matter.</p>
@@ -451,7 +553,7 @@ merge(branch, into)   // the result returns as one linked message</code></pre></
 
 <section class="band" id="sources"><div class="in">
   <h3>Method</h3>
-  <p class="gap2">The sample chat, the branches and all weights are invented. Lane routes use breadth-first search. The flow figure runs the Edmonds–Karp algorithm in your browser and reads the minimum cut from what is still reachable when no more can be pushed. The two-branch merge is solved with the same code; the three-branch merge tries every combination. Both merges and the triangle example were also checked by exhaustive search. The reductions are given as sketches, not full proofs.</p>
+  <p class="gap2">The sample chat, the branches, their costs and the weights between decisions are invented. The weights between messages are measured, with SmolLM2-135M-Instruct in its 4-bit form. Each message in turn was replaced by "...", and the weight is the change in the log probability of every later message, in bits. Removing messages entirely gives similar numbers, with a correlation of 0.92. One small model and one short chat cannot show how conversations behave in general. Lane routes use breadth-first search. The flow figure runs the Edmonds–Karp algorithm in your browser and reads the minimum cut from what is still reachable when no more can be pushed. The two-branch merge is solved with the same code; the three-branch merge tries every combination. Both merges and the triangle example were also checked by exhaustive search, and the exact sets of messages are found by trying every one. The reductions are given as sketches, not full proofs.</p>
   <p class="gap2">Product pages were read on 29 December 2026, and claims about products come from each maker's own pages. None of the products was installed or tested. The list of canvas apps comes from a comparison written by Armadai, which sells one of them. For parts three and four, several of the older papers were read through their abstracts and through later papers that restate their results.</p>
   <h3 class="gap">References</h3>
   <ul class="src gap2" id="srcs"></ul>
@@ -497,7 +599,7 @@ const M=[
 ].map((m,i)=>({n:i+1,you:m[0],t:m[1],topic:m[2]||"",dec:m[3]||""}));
 const N=M.length, OLD={17:27}, NEW={27:17};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-let S={from:31,cur:11,pins:[],q:"",way:"index",av:8,link:0,caps:[7,2,3,4,5,4,2,4,2,4,2,3,6,5],br:2,off:[2,1,3,0,4]};
+let S={from:31,cur:11,pins:[],q:"",way:"index",av:8,link:0,caps:[7,2,3,4,5,4,2,4,2,4,2,3,6,5],br:2,off:[2,1,3,0,4],msg:0,keep:6};
 
 /* lanes */
 const L2=()=>M.filter(m=>m.n===1||m.dec||S.pins.includes(m.n)).map(m=>m.n);
@@ -628,10 +730,13 @@ $("srcs").innerHTML=[
 ["H. S. Stone, \"Multiprocessor Scheduling with the Aid of Network Flow Algorithms,\" IEEE TSE, 1977", "https://doi.org/10.1109/TSE.1977.233840"],
 ["E. Dahlhaus et al., \"The Complexity of Multiterminal Cuts\"", "https://collaborate.princeton.edu/en/publications/complexity-of-multiterminal-cuts/"],
 ["\"Multiway Cuts with a Choice of Representatives,\" 2024, for the 2 − 2/k method", "https://arxiv.org/abs/2407.03877"],
-["D. Kőnig, 1931, theorem on bipartite graphs", "https://en.wikipedia.org/wiki/K%C5%91nig%27s_theorem_(graph_theory)"],
 ["GERAD, G-2013-60, on maximal closure with a single constraint", "https://www.gerad.ca/papers/G-2013-60.pdf"],
 ["B. Pang and L. Lee, \"A Sentimental Education,\" ACL 2004", "https://aclanthology.org/P04-1035/"],
 ["I. Malioutov and R. Barzilay, \"Minimum Cut Model for Spoken Lecture Segmentation,\" ACL 2006", "https://aclanthology.org/P06-1004/"],
+["F. Liu, N. Kandpal and C. Raffel, \"AttriBoT,\" on leave-one-out context attribution, ICLR 2025", "https://arxiv.org/abs/2411.15102"],
+["B. Cohen-Wang et al., \"ContextCite,\" 2024", "https://arxiv.org/abs/2409.00729"],
+["S. Jain and B. C. Wallace, \"Attention is not Explanation,\" NAACL 2019", "https://arxiv.org/abs/1902.10186"],
+["U. Feige, G. Kortsarz and D. Peleg, \"The Dense k-Subgraph Problem,\" 2001", "https://gi.cebitec.uni-bielefeld.de/_media/teaching/2013summer/159feige-peleg-kortsarz-2001-dense-k-subgraph.pdf"],
 ["AdaGReS, on greedy context selection under a token budget, 2025", "https://arxiv.org/abs/2512.25052"],
 ["Y. Malkov and D. Yashunin, HNSW, 2016", "https://arxiv.org/abs/1603.09320"],
 ["A. Zhang, T. Kraska and O. Khattab, \"Recursive Language Models,\" 2025", "https://arxiv.org/abs/2512.24601"],
@@ -705,6 +810,76 @@ const bump=d=>{S.caps=S.caps.map((c,i)=>i===S.link?Math.min(9,Math.max(0,c+d)):c
 $("eminus").addEventListener("click",()=>bump(-1));$("eplus").addEventListener("click",()=>bump(1));
 $("ereset").addEventListener("click",()=>{S.caps=LK.map(l=>l[2]);drawNet()});
 
+/* measured weights between messages, in hundredths of a bit: row i holds message i's effect on i+1..32, then on the four directions */
+const WT=[[-703,1215,617,-7,-10,7,192,-90,117,60,76,382,-79,89,48,-27,23,25,56,28,374,-106,-78,-30,72,24,-66,1,100,-27,83,68,-2,152,107],[596,540,558,161,209,-37,52,-77,80,272,74,49,-100,69,-73,5,13,-91,97,42,42,-109,45,14,-81,2,-78,146,-72,30,37,21,33,-20],[-423,-265,-253,31,1319,-83,-34,127,198,76,-26,98,-20,208,21,-44,145,1,-28,85,10,157,86,-107,-1,-67,82,-28,234,28,-30,132,-1],[223,133,1,715,-88,251,6,394,-1,104,-45,157,76,26,-32,30,-47,49,-31,18,177,204,-46,-53,14,55,-23,60,-7,-108,141,-110],[1328,79,-296,379,209,18,389,16,-183,102,114,86,164,-76,-83,56,3,6,-43,180,108,-59,28,-37,119,-34,81,31,27,67,16],[663,312,-111,1344,99,-76,-108,65,-38,176,-206,-74,46,-100,-55,-32,46,-76,145,172,-44,84,-92,33,12,52,37,-45,150,-116],[1071,-111,56,176,164,-18,-104,-9,38,-35,-67,-13,77,16,0,-25,14,22,30,11,-37,-43,44,0,37,8,-33,86,-63],[-288,143,49,49,-226,164,-69,149,-47,-41,30,265,35,154,-2,-9,-10,127,-6,-16,-68,16,43,2,-72,-79,170,-90],[797,16,167,119,-28,-30,43,-84,22,-11,177,8,-12,65,-33,213,42,-60,-107,-49,37,-9,69,-75,3,71,1],[926,245,-214,407,1,191,-18,-11,-47,144,38,36,65,-66,-114,113,22,31,-32,75,-43,1,54,-24,106,4],[229,-143,-26,-100,-45,11,17,-101,38,25,-16,82,-1,67,21,-60,15,-56,43,10,35,-74,-52,84,-58],[14,-71,106,-52,-59,-67,80,-51,-5,128,52,-36,-69,63,-41,52,-63,18,-6,22,46,9,81,-125],[278,64,34,423,-101,-49,140,90,214,-64,-36,29,118,-61,27,-39,-27,34,51,41,-24,150,238],[140,282,7,368,-81,295,20,-107,93,20,50,153,-27,30,-61,102,20,112,-61,-27,170,36],[1498,-476,78,164,318,54,47,-14,-1,33,198,-37,35,-171,112,-47,72,-16,-123,199,-106],[-273,-59,128,77,9,166,175,36,-62,-15,-20,-150,-50,38,3,97,-54,-45,115,-72],[1794,-198,72,101,84,72,-107,76,114,163,-19,-74,78,44,-35,-12,-17,94,-101],[109,166,-53,49,-51,15,139,211,-45,316,-57,218,-6,60,31,-93,-15,-79],[1913,173,136,438,101,-6,27,28,-7,-59,23,3,140,-32,-40,93,-168],[92,469,176,-41,101,118,-122,-98,-61,47,43,215,50,-89,90,139],[900,78,289,221,122,1,19,-40,20,20,49,-12,-52,14,-62],[4,1419,294,333,-34,-64,-82,11,81,3,-30,-104,193,28],[1211,-103,66,181,-169,-26,135,24,107,-58,-38,29,-128],[294,-70,0,-127,-48,331,-33,109,21,-31,42,11],[2425,104,-11,210,75,-53,-181,-16,12,386,-57],[-138,1038,-19,208,39,45,-4,-54,128,23],[-304,-78,28,126,191,-112,-99,32,-217],[-113,123,25,-243,26,-12,19,-66],[745,341,409,85,-231,204,-46],[84,235,148,-80,1,-55],[371,-272,-280,-40,-306],[408,-81,1861,-177]];
+const wt=(i,j)=>WT[i-1][j-i-1]; // i<j, messages 1-32, directions 33-36
+const DIR=[[33,"Shared trail map",8],[34,"Closure alerts",10],[35,"Weekend test",7],[36,"Photo journal",9]];
+const bits=v=>(Math.abs(v)/100).toFixed(1);
+const short=(n,k=70)=>{const t=M[n-1].t;return esc(t.length>k?t.slice(0,t.lastIndexOf(" ",k))+"…":t)};
+$("arcb").innerHTML=`<button data-m="0">The strongest links</button>`+DIR.map(([j,n])=>`<button data-m="${j}">${n}</button>`).join("");
+function drawArcs(){
+  const s=S.msg,y=196,X=n=>n>32?958:28+(n-1)*27.4;
+  for(const b of $("arcb").children)b.setAttribute("aria-pressed",+b.dataset.m===s);
+  const L=[];for(let i=1;i<=32;i++)for(let j=i+1;j<=36;j++){const v=wt(i,j);if(s?(i===s&&j<33||j===s)&&Math.abs(v)>=30:j<33&&Math.abs(v)>=400)L.push([i,j,v])}
+  L.sort((a,b)=>Math.abs(a[2])-Math.abs(b[2]));
+  let h=`<path d="M${X(1)} ${y}H${X(32)}" stroke="var(--ink)" stroke-width="4"/>`;
+  h+=L.map(([i,j,v])=>{const a=X(i),b=X(j),r=(b-a)/2,up=v>0,ry=up?Math.min(182,16+r*1.05):Math.min(74,14+r*.5);
+    return `<path d="M${a} ${y}A${r} ${ry} 0 0 ${up?1:0} ${b} ${y}" fill="none" stroke="var(--${up?"blue":"red"})" stroke-width="${Math.max(1.2,Math.abs(v)/190)}" opacity="${s?.9:.8}"${up?"":' stroke-dasharray="7 4"'}><title>${i} to ${j>32?DIR[j-33][1]:j}: ${v<0?"−":""}${bits(v)} bits</title></path>`}).join("");
+  h+=M.map(m=>{const on=m.n===s;return `<g class="m" data-m="${m.n}" tabindex="0" role="button" aria-label="Message ${m.n}"><rect x="${X(m.n)-13.7}" y="${y-22}" width="27.4" height="44" fill="transparent"/><circle cx="${X(m.n)}" cy="${y}" r="${on?13:11}" fill="var(--${on?"mark":"bg"})" stroke="${on?"#141414":"var(--ink)"}" stroke-width="3"/><text x="${X(m.n)}" y="${y+4.5}" text-anchor="middle" font-weight="700" style="font-size:12px${on?";fill:#141414":""}">${m.n}</text></g>`}).join("");
+  if(s>32)h+=`<circle cx="958" cy="${y}" r="15" fill="var(--mark)" stroke="#141414" stroke-width="4"/><text x="990" y="${y+38}" text-anchor="end" font-weight="700">${DIR[s-33][1]}</text>`;
+  $("arcs").innerHTML=h;
+  let t;
+  if(!s){const a=L.filter(l=>l[2]>0).pop();t=`These are the links of 4 bits or more. The strongest is from message ${a[0]} to message ${a[1]}, at ${bits(a[2])} bits: "${short(a[0])}" and "${short(a[1])}"`}
+  else{const I=L.filter(l=>l[1]===s&&l[2]>0).pop(),O=L.filter(l=>l[0]===s&&l[2]>0).pop(),nm=s>32?`"${$("scene").querySelectorAll(".q")[{33:1,34:2,35:0,36:3}[s]].textContent.slice(1,-1)}"`:`Message ${s}, "${short(s)}",`;
+    t=(I?`${nm} leans most on message ${I[0]}, at ${bits(I[2])} bits: "${short(I[0])}"`:`${nm} leans on no single message by 0.3 bits or more.`)+(s<33?O?` What leans on it most is message ${O[1]}, at ${bits(O[2])} bits.`:" Nothing later leans on it much.":"")}
+  $("arcsay").innerHTML=t;
+}
+const pickMsg=n=>{S.msg=n;drawArcs()};
+$("arcb").addEventListener("click",e=>{const m=e.target.dataset?.m;if(m!==undefined)pickMsg(+m)});
+function arcPick(e){const g=e.target.closest?.(".m");if(!g)return;const n=+g.dataset.m;pickMsg(S.msg===n?0:n);$("arcs").querySelector(`[data-m="${n}"]`).focus({preventScroll:true})}
+$("arcs").addEventListener("click",arcPick);
+$("arcs").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();arcPick(e)}});
+$("w1727").textContent=bits(wt(17,27));
+let neg=0;for(let i=1;i<32;i++)for(let j=i+1;j<33;j++)if(wt(i,j)<0)neg++;
+$("negs").textContent=neg;
+
+/* hand-made flow beside measured flow */
+$("cmp").innerHTML=DIR.map(([j,n,st])=>{
+  const hand=maxflow(ST.length,LK.map(l=>[l[0],l[1],l[2]]),0,st).value,E=[];
+  for(let i=1;i<=32;i++){for(let k=i+1;k<=32;k++)if(wt(i,k)>0)E.push([i,k,wt(i,k)]);if(wt(i,j)>0)E.push([i,33,wt(i,j)])}
+  const f=maxflow(34,E,1,33),c=E.filter((_,i)=>f.cut[i]),end=c.every(e=>e[1]===33),start=c.every(e=>e[0]===1);
+  return [f.value,`<tr><td><b>${n}</b></td><td data-l="By hand, on decisions">${hand}</td><td data-l="Measured, in bits">${bits(f.value)}</td><td data-l="Where the measured cut falls">${start?"At the start. It uses everything that leaves message 1.":end?"At the end. Few messages lead to this question.":"In the middle of the chat."}</td></tr>`]}).sort((a,b)=>b[0]-a[0]).map(r=>r[1]).join("");
+
+/* the price of each gap */
+{
+const P=[];for(let g=1;g<32;g++){let s=0;for(let i=1;i<=g;i++)for(let j=g+1;j<=32;j++)s+=Math.max(0,wt(i,j));P.push(s)}
+const dip=P.map((v,k)=>k>0&&k<30&&v<P[k-1]&&v<P[k+1]),top=Math.max(...P),tp=M.filter(m=>m.topic&&m.n>1),X=k=>20+k*31;
+$("gaps").innerHTML=P.map((v,k)=>{const hh=v/top*160;return `<rect x="${X(k)}" y="${205-hh}" width="24" height="${hh}" fill="var(--${dip[k]?"red":"edge"})"><title>Between ${k+1} and ${k+2}: ${bits(v)} bits</title></rect>${k%5===0||tp.some(m=>m.n===k+2)?"":""}`}).join("")
+ +tp.map(m=>{const k=m.n-2;return `<path d="M${X(k)+12} 24V${199-P[k]/top*160}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 4"/><text x="${X(k)+12}" y="16" text-anchor="middle" font-weight="700">${m.topic}</text>`}).join("")
+ +[1,5,10,15,20,25,30].map(k=>`<text x="${X(k-1)+12}" y="226" text-anchor="middle">${k}|${k+1}</text>`).join("");
+const hit=tp.filter(m=>dip[m.n-2]).map(m=>m.topic),miss=tp.filter(m=>!dip[m.n-2]).map(m=>m.topic),all=dip.filter(Boolean).length;
+$("gapsay").textContent=`The weights know nothing of the topics on the map, yet ${hit.length} of the ${tp.length} topic changes fall on a dip: ${list(hit)}. ${list(miss)} does not, and ${all-hit.length} dips mark no topic at all. Measured a second way, by removing messages entirely, only three of the five land on a dip, so read this as a promising sign and not a finished tool.`;
+}
+
+/* keep the k messages most tied together */
+const sym=(a,b)=>a<b?wt(a,b):wt(b,a);
+const inside=s=>{let t=0;for(let i=0;i<s.length;i++)for(let j=0;j<i;j++)t+=sym(s[i],s[j]);return t};
+function quick(k){let b=-1/0,s;for(let i=1;i<32;i++)for(let j=i+1;j<33;j++)if(wt(i,j)>b){b=wt(i,j);s=[i,j]}
+  while(s.length<k){let w=-1/0,p;for(let i=1;i<33;i++)if(!s.includes(i)){const g=s.reduce((t,x)=>t+sym(i,x),0);if(g>w){w=g;p=i}}s.push(p)}return s}
+const memo={};
+function exact(k){if(memo[k])return memo[k];let b=-1/0,s,c=0;
+  const A=[...Array(33)].map((_,i)=>[...Array(33)].map((_,j)=>i&&j&&i!==j?sym(i,j):0));
+  const go=(st,ch,v,add)=>{const left=k-ch.length;for(let i=st;i<=33-left;i++){const nv=v+add[i];if(left===1){c++;if(nv>b){b=nv;s=[...ch,i]}}else go(i+1,[...ch,i],nv,add.map((x,q)=>x+A[i][q]))}};
+  go(1,[],0,Array(33).fill(0));return memo[k]={s,c}}
+function drawKeep(){
+  const k=S.keep,q=quick(k),x=exact(k),rows=[["Quick",q],["Exact",x.s]];
+  $("kval").textContent=k;$("kminus").disabled=k<=2;$("kplus").disabled=k>=6;
+  $("keep").innerHTML=rows.map(([n,s])=>`<div><b>${n}</b><ol aria-label="Messages kept: ${[...s].sort((a,b)=>a-b).join(", ")}">${M.map(m=>`<li class="${s.includes(m.n)?"k":""}">${m.n}</li>`).join("")}</ol><b>${bits(inside(s))} bits</b></div>`).join("");
+  $("ksay").textContent=`messages to keep. The exact method tried ${x.c.toLocaleString("en-US")} sets${inside(x.s)>inside(q)?" and found a better one.":", and the quick one was already right."}${k===6?" To keep 16, there would be 601,080,390.":""}`;
+}
+$("kminus").addEventListener("click",()=>{S.keep=Math.max(2,S.keep-1);drawKeep()});
+$("kplus").addEventListener("click",()=>{S.keep=Math.min(6,S.keep+1);drawKeep()});
+
 /* merging branches */
 const DC=[["No accounts",3,0],["Wifi only",3,0],["No tracking",3,0],["One photo",2,0],
 ["Names on reports",2,1],["Comments",4,1],["Live hiker map",4,1],["Live photo feed",3,1],
@@ -718,7 +893,8 @@ function brute(){const {d,c}=inB();let best=null,w=Infinity,tried=0;
   return {best,w,tried}}
 function byFlow(){const s=DC.length,t=s+1,{d,c}=inB(),E=d.map(i=>DC[i][2]?[i,t,DC[i][1]]:[s,i,DC[i][1]]).concat(c.map(([a,b])=>[a,b,1e6])),f=maxflow(t+1,E,s,t);
   return {best:d.filter(i=>DC[i][2]?f.side.has(i):!f.side.has(i)),w:f.value,rounds:f.rounds}}
-const BN=["Branch A: keep it simple","Branch B: a live community","Branch C: the ranger desk"];
+const BN=["Branch A: weekend test","Branch B: shared trail map","Branch C: closure alerts"];
+const WHY=["A name has to come from an account.","A reply needs someone to reply to.","Positions cannot wait for wifi.","A map of hikers is tracking.","A live feed cannot wait for wifi.","A feed needs more than one photo.","The ranger has to sign in.","Comments would appear before the check.","Photos would appear before the check.","The report cannot do both.","A check-in records who is on the trail."];
 function drawClash(){
   const el=$("clash"),{d,c}=inB(),three=S.br===3,off=S.off.filter(i=>d.includes(i));
   for(const b of $("brs").children)b.setAttribute("aria-pressed",+b.dataset.b===S.br);
@@ -731,6 +907,11 @@ function drawClash(){
     return `<g class="card" data-i="${i}" tabindex="0" role="button" aria-pressed="${o}" aria-label="${DC[i][0]}, cost ${DC[i][1]}, ${o?"dropped":"kept"}"><rect x="${p.x}" y="${p.y}" width="${p.w}" height="46" rx="8" fill="var(--${o?"soft":"bg"})" stroke="var(--${o?"edge":"ink"})" stroke-width="3"/><text x="${p.x+14}" y="${p.y+28}" font-weight="600" ${o?'text-decoration="line-through" style="fill:var(--mute)"':""}>${DC[i][0]}</text><circle cx="${p.x+p.w-24}" cy="${p.y+23}" r="14" fill="${o?"none":"var(--mark)"}" stroke="var(--${o?"edge":"ink"})" stroke-width="2"/><text x="${p.x+p.w-24}" y="${p.y+28.5}" text-anchor="middle" font-weight="700" style="fill:${o?"var(--mute)":"#141414"}">${DC[i][1]}</text></g>`}).join("");
   h+=`<text x="20" y="26" font-weight="700">${BN[0]}</text><text x="980" y="26" text-anchor="end" font-weight="700">${BN[1]}</text>`+(three?`<text x="500" y="468" text-anchor="middle" font-weight="700">${BN[2]}</text>`:"");
   el.innerHTML=h;
+  const open=([a,b])=>!off.includes(a)&&!off.includes(b);
+  $("why").innerHTML=c.map(e=>`<li class="${open(e)?"":"ok"}"><b>${DC[e[0]][0]} / ${DC[e[1]][0]}.</b> ${WHY[CL.indexOf(e)]}${open(e)?"":" Settled."}</li>`).join("");
+  const B=$("bare"),q=i=>i<4?[300,40+i*56]:i<8?[700,40+(i-4)*56]:[380+(i-8)*120,290];
+  B.setAttribute("viewBox",`50 0 900 ${three?330:236}`);
+  B.innerHTML=c.map(([a,b])=>`<path d="M${q(a)}L${q(b)}" stroke="var(--${open([a,b])?"red":"ink"})" stroke-width="${open([a,b])?5:3}"/>`).join("")+d.map(i=>`<circle cx="${q(i)[0]}" cy="${q(i)[1]}" r="14" fill="var(--${off.includes(i)?"mark":"bg"})" stroke="var(--ink)" stroke-width="4"/>`).join("");
   const left=c.filter(([a,b])=>!off.includes(a)&&!off.includes(b)).length,k=cost(off),b=three?brute():byFlow();
   $("mval").textContent=k;
   $("msub").textContent=`the cost of this plan, with ${left?left+(left===1?" clash":" clashes")+" still open":"every clash settled"}`;
@@ -759,14 +940,17 @@ $("red").innerHTML=h;
 
 /* field guide */
 $("guide").innerHTML=[
-["Is this avenue well supported, and by what?","Maximum flow, minimum cut",1,"Compute it exactly."],
+["Is this direction well supported, and by what?","Maximum flow, minimum cut",1,"Compute it exactly."],
 ["Merge two branches at the lowest cost","Bipartite vertex cover",1,"Compute it exactly, with one flow."],
 ["Merge three or more","Vertex cover",0,"Merge in pairs, or accept a plan within twice the best cost, which simple methods guarantee."],
 ["Share the work between two agents","Minimum cut",1,"Compute it exactly."],
 ["Share it among three, each with a job of its own",`<a href="https://arxiv.org/abs/2407.03877">Multiway cut</a>`,0,"Cut each agent off from the rest and keep all but the dearest cut. The result is within 2 − 2/k of the best for k agents."],
-["Choose messages that need each other","Maximum closure",1,"Compute it exactly."],
+["Sort the messages into two groups, when links only help","Minimum cut",1,"Compute it exactly."],
+["The same, when some links work against each other","Maximum cut",0,"Ignore the negative links, or improve a split one message at a time."],
+["Keep the k messages most tied together","Densest k points, from clique",0,"Add the best message each time, and compare a few starting points."],
+["Choose messages that need each other","Maximum closure",1,`Compute it exactly. Jean-Claude Picard <a href="https://ideas.repec.org/a/inm/ormnsc/v22y1976i11p1268-1272.html">solved it with a cut</a> in 1976.`],
 ["The same, within a token budget",`<a href="https://www.gerad.ca/papers/G-2013-60.pdf">Closure with a limit</a>`,0,"Rank by worth per token, then repair what is missing."],
-["The fewest messages that hold every fact","Set cover",0,"Take the message that adds most, and repeat."],
+["The fewest messages that hold every fact","Set cover",0,"Take the message that adds most, and repeat. The result is within a factor of about ln n of the best, for n facts."],
 ["The shortest trail joining the messages that matter","Steiner tree",0,"Easy when the chat is a tree. Otherwise, twice the best is simple to guarantee."],
 ["Put decisions in order when they depend on each other in a loop","Feedback arc set",0,"Find the loops and ask a person which link to ignore."]
 ].map(r=>`<tr><td><b>${r[0]}</b></td><td data-l="Problem underneath">${r[1]}</td><td data-l="Verdict"><span class="${r[2]?"easy":"hard"}">${r[2]?"Fast and exact":"NP-hard"}</span></td><td data-l="What to do about it">${r[3]}</td></tr>`).join("");
@@ -774,7 +958,7 @@ $("guide").innerHTML=[
 $("copy").addEventListener("click",async e=>{try{await navigator.clipboard.writeText($("src").textContent);e.target.textContent="Copied"}catch{e.target.textContent="Select the text to copy"}setTimeout(()=>e.target.textContent="Copy",1800)});
 
 const hot=window.claude?.hot;
-function start(d){if(d&&d.cur)S={...S,...d};$("q").value=S.q;show();drawWay();drawNet();drawClash()}
+function start(d){if(d&&d.cur)S={...S,...d};$("q").value=S.q;show();drawWay();drawNet();drawClash();drawArcs();drawKeep()}
 hot?.snapshot?.(()=>S);
 hot?.ready?hot.ready(start):start(hot?.data);
 const mapRO=new ResizeObserver(drawMap);mapRO.observe($("map"));

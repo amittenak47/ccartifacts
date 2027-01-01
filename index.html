@@ -124,13 +124,13 @@ html.js .results li.on{opacity:1;transform:none}
 <article id="ai-chat-navigation">
   <h2><a href="ai-chat/ai-chat-navigation.html">AI Chat Navigation</a></h2>
   <p class="where">ai-chat/</p>
-  <p>What happens to a long AI chat when every message is tied only to the one before it? This gives a sample chat express lanes, compares what each way of arranging it lets the model read, weighs the links with max flow and min cut, and finds where merging branches becomes NP-hard. It ends with Kurowire and other products.</p>
+  <p>What happens to a long AI chat when every message is tied only to the one before it? This gives a sample chat express lanes, compares what each way of arranging it lets the model read, measures a weight for every pair of messages, uses them for max flow and min cut, and finds where merging branches becomes NP-hard. It ends with Kurowire and other products.</p>
   <h3>Key results</h3>
   <ul class="results">
     <li>In the sample chat, going back from message 31 to message 11 takes 20 steps by scrolling and 6 by lanes.</li>
     <li>Sending labels plus the six messages that matter uses 28% of the text and keeps all four facts the test question needs. Keeping the last ten messages uses 31% and loses two.</li>
-    <li>With a weight on every link, max flow measures how much support a new direction has, and the min cut names the few links it depends on.</li>
-    <li>Merging two branches at the lowest cost is a min cut, solved fast and exactly. Merging three is NP-hard, shown by turning any vertex cover problem into a three-branch merge.</li>
+    <li>A conversation can have weights: hiding one message at a time from a small language model gives a number for each of the 496 pairs. Cutting where the fewest links cross finds four of the chat’s five topic changes, plus four places where the topic stays the same.</li>
+    <li>Merging two branches at the lowest cost is a min cut, solved fast and exactly. Merging three is NP-hard, shown by turning any vertex cover problem into a three-branch merge. So is choosing the few messages most closely tied together.</li>
   </ul>
   <div class="links"><a class="open" href="ai-chat/ai-chat-navigation.html">Open →</a><a class="top" href="#top">↑ Top</a></div>
 </article>

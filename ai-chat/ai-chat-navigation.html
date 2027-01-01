@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#000000">
+<title>AI Chat Navigation</title>
+<meta name="claude:search" content="An interactive essay, Losing the thread, on how AI chats could be organized: skip lists, trees, graphs and canvases. Jump around a sample chat drawn as a transit map, see what each method sends to the model, weigh links with max flow and min cut, merge branches, and follow NP-hardness reductions. Also covers Kurowire, agent canvases and software factories. White page with thick blue, red and black lines.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;900&family=Overpass+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/transition.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#131313);--ink:light-dark(#141414,#f3f2ee);--mute:light-dark(#54524e,#b9b6af);
+--rule:light-dark(#d5d3cd,#3b3a37);--soft:light-dark(#f2f2f0,#1f1f1e);
+--blue:light-dark(#0b4fd6,#82aaff);--field:light-dark(#0b4fd6,#0d338c);--red:light-dark(#d1211c,#ff8178);
+--glow:light-dark(#ffcf33,#8a6800);--mark:#ffcf33;--edge:light-dark(#b9b6ae,#5a5853)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Overpass,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.in{max-width:1180px;margin:auto}
+.field{background:var(--field);color:#fff}
+.field a{color:#fff}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
+h1,h2{font-weight:900;line-height:1.06;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(34px,5.4vw,52px);max-width:17ch}
+h2{font-size:clamp(28px,3.8vw,40px);max-width:24ch}
+h3{font-size:19px;line-height:1.25;font-weight:700}
+p{max-width:68ch}
+a{color:var(--blue);text-underline-offset:3px}
+ul,ol{padding:0;list-style:none}
+small,.small{font-size:14px;line-height:1.5}
+.mute{color:var(--mute)}
+.scroll{overflow-x:auto}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 14px;border:2px solid var(--ink);background:var(--bg);border-radius:6px;font-weight:600;cursor:pointer}
+button:hover{background:var(--soft)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.field :focus-visible{outline-color:#fff}
+
+/* top */
+.top{padding-bottom:0}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px;align-items:end}
+.lead div p+p{margin-top:12px}
+nav{display:flex;gap:26px;margin-top:32px;white-space:nowrap}
+nav a{flex:none;padding:12px 0;font-weight:600}
+
+/* map */
+.map{padding-top:26px;padding-bottom:clamp(36px,5vw,64px)}
+#map{display:block;width:100%;min-width:830px;height:214px}
+#map text{font-size:14px;fill:var(--ink)}
+#map .hit{fill:transparent;cursor:pointer}
+.use{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px 48px;margin-top:20px;align-items:start}
+.phone{border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--bg)}
+#chat{position:relative;height:392px;overflow-y:auto;padding:18px 16px}
+#chat li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;padding:5px 0}
+#chat .n{font-size:13px;color:var(--mute);padding-top:9px;text-align:right}
+#chat .b{justify-self:start;max-width:88%;background:var(--soft);border-radius:12px;padding:8px 13px;font-size:16px;line-height:1.45}
+#chat .you .b{justify-self:end;background:var(--ink);color:var(--bg)}
+#chat .on .b{background:var(--mark);color:#141414}
+#chat .tag{display:block;font-size:13px;font-weight:700;margin-bottom:2px}
+#chat .go{min-height:0;padding:0;border:0;background:none;color:inherit;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.find{display:flex;gap:10px;align-items:center;border-top:2px solid var(--ink);padding:10px 12px}
+.find input{flex:1;height:44px;border:0;background:none;font-size:16px;padding:0 6px}
+.find span{font-size:14px;color:var(--mute);white-space:nowrap}
+.lanes li{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.dot{width:18px;height:18px;border-radius:50%;border:5px solid var(--c)}
+.lanes b{display:block;line-height:1.2}
+#read{margin:18px 0 14px;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:2px 26px;align-items:end}
+#read strong{display:block;font-size:46px;line-height:1;font-weight:900}
+#read .hop strong{color:var(--red)}
+#read p{align-self:end}
+
+/* shapes */
+.rows li{display:grid;grid-template-columns:200px minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);gap:10px 32px;padding:22px 0;border-top:1px solid var(--rule);align-items:start}
+.rows svg{width:200px;height:80px;display:block}
+.rows .k,.kv .k{display:block;font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 56px}
+.gap{margin-top:28px}.gap2{margin-top:16px}
+
+/* context */
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 22px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#cells{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px}
+#cells span{height:42px;border-radius:5px;display:grid;place-items:center;font-size:14px;font-weight:600;border:2px dashed var(--rule);color:var(--mute)}
+#cells .full{background:var(--field);border:2px solid var(--field);color:#fff}
+#cells .sum{border:2px solid var(--blue);color:var(--ink);background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--blue) 26%,transparent) 5px 8px)}
+#cells .lab{border:2px solid var(--blue);color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:12px;font-size:14px;color:var(--mute)}
+.out{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:24px 56px;margin-top:26px;align-items:start}
+.out .big{font-size:64px;font-weight:900;line-height:1}
+.out li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--rule)}
+.out li b{font-weight:700}.out .no{color:var(--red)}.out .yes{color:var(--blue)}
+
+/* abilities */
+.kv li{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:4px 40px;padding:18px 0;border-top:1px solid var(--rule)}
+.code{background:var(--soft);border-radius:10px;padding:8px 18px 18px}
+.code div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0}
+pre{margin:0;overflow-x:auto;font:14px/1.6 "Overpass Mono",Menlo,monospace}
+
+/* kurowire */
+#grid{display:block;width:100%;min-width:640px;height:auto}
+#grid text{font-size:15px;fill:#141414}
+#grid .w{fill:#fff}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:12px 24px 12px 0;border-top:1px solid var(--rule)}
+th{font-size:14px;border-top:0;padding-bottom:6px}
+.field th,.field td{border-color:#ffffff59}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 32px;margin-top:30px}
+.facts b{display:block;font-size:22px;line-height:1.2;font-weight:900}
+
+/* essay */
+.stand{font-size:clamp(18px,2vw,21px);line-height:1.4;font-weight:600;margin-top:14px;max-width:58ch;text-wrap:pretty}
+.top .small{margin-bottom:18px}
+.body p+p{margin-top:12px}
+.finds{counter-reset:f}
+.finds li{counter-increment:f;display:grid;grid-template-columns:26px minmax(0,1fr);padding:10px 0;border-top:1px solid var(--rule)}
+.finds li::before{content:counter(f);font-weight:900;color:var(--red)}
+.toc dt{font-weight:700;padding-top:10px;border-top:1px solid var(--rule)}
+.toc dd{display:flex;flex-wrap:wrap;gap:0 20px;padding-bottom:8px}
+.toc dd a{padding:5px 0}
+/* flow and merge */
+#net{display:block;width:100%;min-width:820px;height:auto}
+#clash{display:block;width:100%;min-width:760px;height:auto}
+#red{display:block;width:100%;min-width:720px;height:auto}
+#net text,#clash text,#red text{font-size:15px;fill:var(--ink)}
+#net .e,#clash .card{cursor:pointer}
+#net .e:focus-visible,#clash .card:focus-visible{outline:none}
+#net .e:focus-visible .hit{stroke:color-mix(in srgb,var(--blue) 35%,transparent)}
+#clash .card:focus-visible rect{stroke:var(--blue);stroke-width:5}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.ctl span{flex:1 0 100%;font-weight:700}
+.ctl b{min-width:26px;text-align:center;font-size:20px}
+.ctl button{min-width:44px}
+button:disabled{opacity:.45;cursor:default}
+.hard{color:var(--red);font-weight:700}.easy{color:var(--blue);font-weight:700}
+
+/* order */
+.do li{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1.3fr);gap:6px 28px;padding:20px 0;border-top:1px solid var(--rule);align-items:baseline}
+.do .num{font-size:40px;font-weight:900;line-height:1;color:var(--red)}
+.src{columns:2;column-gap:56px;font-size:15px}
+.src li{break-inside:avoid;padding:5px 0}
+
+@media(max-width:860px){
+.lead,.use,.two,.out{grid-template-columns:minmax(0,1fr)}
+.rows li{grid-template-columns:150px minmax(0,1fr)}.rows svg{width:150px;height:60px}
+.rows li>p{grid-column:2}
+.facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+#cells{grid-template-columns:repeat(8,minmax(0,1fr))}
+.rows li{grid-template-columns:minmax(0,1fr)}.rows li>p{grid-column:1}
+.kv li{grid-template-columns:minmax(0,1fr)}
+.do li{grid-template-columns:40px minmax(0,1fr)}.do li p{grid-column:2}
+.src{columns:1}
+#read{grid-template-columns:auto auto}#read p{grid-column:1/-1;margin-top:8px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-top:1px solid var(--rule)}.field .stack tr{border-color:#ffffff59}
+.stack td{display:block;border:0;padding:3px 0}
+.stack td[data-l]::before{content:attr(data-l);display:block;font-size:14px;opacity:.8}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band field top"><div class="in">
+  <p class="small"><a class="crumb" href="../index.html#ai-chat-navigation">&larr; All artifacts</a> · An interactive essay in five parts · every figure runs live in your browser</p>
+  <div class="lead">
+    <div><h1>Losing the thread</h1>
+      <p class="stand">What happens to a long conversation when every message is tied only to the one before it? You scroll, and the AI forgets. Both troubles have the same cure: better links.</p></div>
+    <div>
+      <p>An AI chat is stored as a linked list. Each message points to the one before it, and the only way back is step by step. This essay gives the list express lanes, then puts weights on the links, and follows what becomes possible. Some questions about a conversation turn out to have fast, exact answers. Others belong to a famous family of problems for which nobody has ever found one.</p>
+      <p>On the map, a 32-message chat runs along the bottom line, and its topics and decisions ride on two faster lines above. Click any stop, and the yellow track shows the shortest route from where you were.</p>
+    </div>
+  </div>
+  <nav class="scroll" aria-label="Sections"><a href="#try">Lanes</a><a href="#shapes">Shapes</a><a href="#context">Context</a><a href="#able">Links</a><a href="#flow">Max flow</a><a href="#cuts">Min cuts</a><a href="#merge">Merging</a><a href="#np">Reductions</a><a href="#kurowire">Kurowire</a><a href="#others">Products</a><a href="#build">What to build</a><a href="#sources">References</a></nav>
+</div></header>
+
+<main>
+<section class="band map" id="try"><div class="in">
+  <div class="scroll"><svg id="map" role="img" aria-label="A 32-message chat drawn as three parallel transit lines: every message, topics, and decisions. The buttons below the map move between stops."></svg></div>
+  <div class="use">
+    <div class="phone">
+      <ul id="chat" tabindex="0" aria-label="Sample chat"></ul>
+      <div class="find"><input id="q" type="search" placeholder="Find in this chat" aria-label="Find in this chat" autocomplete="off"><span id="hits"></span><button id="next">Next</button></div>
+    </div>
+    <div>
+      <ul class="lanes" id="lanes"></ul>
+      <div id="read" aria-live="polite"></div>
+      <button id="pin"></button>
+      <p class="small mute gap2">Pinning a message promotes it to the top lane. The chat is an invented example, and the later figures keep returning to it.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="intro" style="padding-top:0"><div class="in">
+  <h2>The long way round</h2>
+  <p class="stand">A chat keeps its messages in the order they were said. That is rarely the order in which anyone needs them.</p>
+  <div class="two gap2">
+    <div class="body"><p>In a linked list, every item knows only its neighbour. That is a fine way to record a conversation and a poor way to return to one: to get from message 400 back to message 40, you pass everything in between. A skip list repairs this by adding faster lanes above the list. A few items are promoted to the lane above, a few of those to the lane above that, and a search rides the top lane until it is close, then steps down.</p>
+    <p>There are two readers to think about. One is you, scrolling. The other is the model, which has no memory of the chat between replies and sees only the text the app decides to send. A lane that helps you jump to a decision also lets the model read that decision without the hundred messages around it. The jump is the small win; the reading is the large one.</p></div>
+    <div class="body"><p>The first part compares seven shapes a conversation can take. The second shows what each choice lets the model see. The third puts weights on the links and asks how much of a conversation stands behind each direction it could take next, a question answered by maximum flow and its mirror image, the minimum cut. The fourth finds the point where such questions stop being easy, and proves it by disguising known hard problems as chats. The last part looks at Kurowire and other products, and at what is worth building first.</p>
+    <p>Each section starts from the idea in plain words, and most then hand you a figure to try it on. You jump between stops, change a weight or drop a decision, and watch the answer move.</p></div>
+  </div>
+  <div class="two gap">
+    <div><h3>What the figures show</h3>
+    <ol class="finds gap2">
+      <li>Going from message 31 back to message 11 takes 20 steps by scrolling and 6 by lanes.</li>
+      <li>Sending only the labels and the six messages that matter uses 28% of the chat's text, and still answers all four test questions. Keeping the last ten messages uses 31% and misses two of them.</li>
+      <li>Three links reach the shared trail map with a combined weight of 8, yet only 7 units of support get through, because everything passes through one early decision.</li>
+      <li>Merging two branches at the lowest cost is a flow problem, and a computer solves it at once. Merging three is NP-hard, and adding a third branch to the figure already means checking 2,048 combinations.</li>
+      <li>Kurowire links many chats together and leaves each chat a straight line. It solves a different problem from the one this essay starts with.</li>
+    </ol></div>
+    <div><h3>Contents</h3>
+    <dl class="toc gap2">
+      <dt>Part one: the shape of a conversation</dt><dd><a href="#try">Losing the thread</a><a href="#intro">The long way round</a><a href="#shapes">All shapes and sizes</a></dd>
+      <dt>Part two: what the model reads</dt><dd><a href="#context">Out of sight, out of mind</a><a href="#able">Chapter and verse</a></dd>
+      <dt>Part three: weighing the links</dt><dd><a href="#flow">Go with the flow</a><a href="#cuts">Cut to the chase</a></dd>
+      <dt>Part four: where it gets hard</dt><dd><a href="#merge">Two's company, three's a crowd</a><a href="#np">Wolves in sheep's clothing</a></dd>
+      <dt>Part five: the products</dt><dd><a href="#kurowire">Many hands, no assembly line</a><a href="#others">Missing the trees for the forest</a></dd>
+      <dt>Closing</dt><dd><a href="#build">First things first</a><a href="#sources">Method and references</a></dd>
+    </dl></div>
+  </div>
+</div></section>
+
+<section class="band" id="shapes" style="background:var(--soft)"><div class="in">
+  <h2>All shapes and sizes</h2>
+  <p class="stand">The same messages can be arranged in at least seven ways. Each makes one kind of question easy and another kind awkward.</p>
+  <ul class="rows gap" id="rows"></ul>
+  <div class="two gap">
+    <div><h3>Where a skip list needs changing</h3>
+    <p class="gap2">A textbook skip list promotes items by coin flip, which keeps a search near log n steps. A chat should promote by importance instead: decisions, new topics, your pins. That gives up the guarantee, so it needs a floor, such as at least one stop in every eight messages.</p></div>
+    <div><h3>Where it stops helping</h3>
+    <p class="gap2">Skip lists search a sorted key. Message number is sorted; "Where did we discuss sync?" is not. Vector search answers that kind of question, and <a href="https://arxiv.org/abs/1603.09320">HNSW</a>, a common index for it, is built on the same layered idea, a likeness its authors point out themselves. So the lanes serve time, meaning serves subject, and a tree serves alternatives.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="context"><div class="in">
+  <h2>Out of sight, out of mind</h2>
+  <p class="stand">A model knows only what it is sent. The shape of the chat decides what that is.</p>
+  <p class="gap2">Each time you press send, the app builds a fresh block of text and hands it to the model. Everything left out might as well never have been said. Suppose you ask the sample chat "Do trail closures wait for wifi?" The figure compares five ways to choose what goes along with that question. Pick one and see which of the 32 messages are sent, and which of four facts survive.</p>
+  <div class="tabs" id="tabs" role="group" aria-label="Ways to choose messages"></div>
+  <div id="cells" role="img" aria-label="Which of the 32 messages are sent"></div>
+  <div class="key" id="key"></div>
+  <div class="out">
+    <div><div class="big" id="pct"></div><p>of the chat's text is sent</p><p class="gap2" id="say"></p></div>
+    <ul id="facts"></ul>
+  </div>
+  <p class="small mute gap2">Percentages count characters in the sample. At 32 messages, sending everything is fine; the choice starts to matter at hundreds. The verdicts say whether the fact is present in what was sent, not how a real model would answer.</p>
+</div></section>
+
+<section class="band" id="able" style="padding-top:0"><div class="in">
+  <h2>Chapter and verse</h2>
+  <p class="stand">Give every message an address, and the model can look things up, leave things out and show where an answer came from.</p>
+  <ul class="kv gap">
+    <li><h3>Looking things up</h3><p>The model holds the lane labels and fetches the real messages by number. Research on <a href="https://arxiv.org/abs/2512.24601">recursive language models</a> tests a close cousin of this, in which the model queries a long prompt as if it were an outside file. On GPT-5 the median gain over compaction was 26%.</p></li>
+    <li><h3>Leaving a dead end behind</h3><p>A branch sends only the path that led to it, so failed attempts drop out. This matters because models do worse when instructions arrive a little at a time: <a href="https://arxiv.org/abs/2505.06120">one study</a> of more than 200,000 simulated chats found an average drop of 39% across six tasks. Its advice to users is to gather everything into one message and start again. A branch that opens with a brief does that for you.</p></li>
+    <li><h3>Knowing which decision is current</h3><p>Message 27 carries a link saying that it replaces 17. Without that link, both rules look equally true.</p></li>
+    <li><h3>Trying several answers cheaply</h3><p>Branches share everything before the fork, and APIs with prompt caching can reuse that shared start. On Claude's API, <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">cached reads</a> cost a tenth of the normal input price on most models.</p></li>
+    <li><h3>Handing work to another agent</h3><p>The helper gets one branch and a brief, works in its own space, and returns one message. The main chat never fills up with its working notes.</p></li>
+    <li><h3>Showing the evidence</h3><p>An answer can cite "message 11" as a link, and you can follow it to check.</p></li>
+  </ul>
+  <div class="code gap"><div><h3>The least a chat app would need to store and expose</h3><button id="copy">Copy</button></div>
+<pre id="src"><code>// one message
+{ "id": "m27", "parent": "m26", "lane": 2,
+  "topic": "closures", "label": "Closures send at once",
+  "replaces": "m17",
+  "leans_on": { "m17": 3, "m3": 2 } }   // weights, used in part three
+
+// what the model can call
+outline(chat)         // labels and ids, no message text
+read(id, around = 2)  // the real messages near that id
+branch(id, brief)     // new thread: the path to id, plus a brief
+merge(branch, into)   // the result returns as one linked message</code></pre></div>
+  <p class="gap2 small mute">A sketch for this essay, not any product's API. The weak point is the labels: a message nobody labels well is a message the model will not find, so plain text search belongs beside them.</p>
+</div></section>
+
+<section class="band" id="flow" style="background:var(--soft)"><div class="in">
+  <h2>Go with the flow</h2>
+  <p class="stand">How much of a conversation stands behind each direction it could take next? Put a weight on every link, and the answer is a maximum flow.</p>
+  <div class="two gap2">
+    <div class="body"><p>So far a link either exists or it does not. In a real conversation some links are stronger than others. The decision to shrink photos leans hard on the decision to queue uploads; it leans hardly at all on the first sentence of the chat. Write that strength as a number, its weight, and the conversation becomes a network of pipes, each with a limit on what it can carry.</p>
+    <p>Now pick an avenue, something the chat could turn to next. Pour support in at the opening idea, let it run along the links, and ask how much can arrive at the avenue without overfilling any pipe. That amount is the maximum flow. It is high when many strong, separate lines of reasoning lead there, and low when everything hangs on one weak remark.</p></div>
+    <div class="body"><p>What stops more from arriving? Some set of links is full, and together they separate the idea from the avenue. The cheapest such set is called the minimum cut. In 1956 Lester Ford and Delbert Fulkerson proved that the two numbers are always equal: the most that can get through is exactly the capacity of the narrowest place. They had been given the problem as a question about a rail network joining two cities, which suits this map rather well.</p>
+    <p>For a conversation, the cut is the useful half. It names the few links an avenue truly depends on, and so the decisions to look at again before spending a week on it.</p></div>
+  </div>
+  <div class="tabs" id="avs" role="group" aria-label="Avenues"></div>
+  <figure>
+    <div class="scroll"><svg id="net" viewBox="0 0 1000 440" role="group" aria-label="Weighted network of the sample chat, from the opening idea on the left to four possible avenues on the right. Each link can be selected to change its weight."></svg></div>
+    <figcaption class="small gap2"><b>Support flowing to one avenue.</b> Width shows weight, blue shows the part in use, and red marks the minimum cut. The label on each link reads used / weight. Every link runs from left to right. The weights are set by hand for this example.</figcaption>
+  </figure>
+  <div class="out">
+    <div><div class="big" id="fval"></div><p id="fsub"></p>
+      <div class="ctl gap2"><span id="ename"></span><button id="eminus" aria-label="Lower the weight of the selected link">−</button><b id="ew"></b><button id="eplus" aria-label="Raise the weight of the selected link">+</button><button id="ereset">Reset weights</button></div></div>
+    <div class="body" aria-live="polite"><p id="fsay"></p><p>Click any link to select it, then change its weight. Raising a link outside the red cut changes nothing at all, however important it looks. Only the narrowest place decides.</p></div>
+  </div>
+  <div class="two gap">
+    <div><h3>Where the weights come from</h3><p class="gap2">A program can estimate them in several ways: how close two messages are in meaning, whether one quotes or names the other, whether you pinned it, or what a model says when asked which earlier messages an answer relied on. All of these are guesses, and the flow can be no better than the guesses that go into it.</p></div>
+    <div><h3>What flow does not measure</h3><p class="gap2">Water that goes down one pipe is gone from the others. Knowledge is not like that: one message can inform ten later ones without being used up. So the number should be read as support, how much independent reasoning backs an avenue, and not as an amount of information.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="cuts" style="background:var(--soft);padding-top:0"><div class="in">
+  <h2>Cut to the chase</h2>
+  <p class="stand">Once a question can be drawn as a cut, a computer can answer it exactly and fast. Four everyday chat decisions can.</p>
+  <ul class="kv gap">
+    <li><h3>Where does one topic end?</h3><p>Link every pair of messages by how similar they are, and a change of topic is a place where the chat can be cut cheaply. Igor Malioutov and Regina Barzilay used this in 2006 to <a href="https://aclanthology.org/P06-1004/">split recorded lectures into topics</a>. A plain minimum cut tends to slice off a single stray message, so they used the normalized cut, which weighs each cut against the size of the pieces. In a general graph that version is NP-complete. On a line, where topics must be unbroken stretches, they solved it exactly.</p></li>
+    <li><h3>Which messages should be sent?</h3><p>Give each message a score for being relevant, and each pair a penalty for being separated. The best split into "send" and "leave out" is a minimum cut. Bo Pang and Lillian Lee did this with <a href="https://aclanthology.org/P04-1035/">sentences in film reviews</a> in 2004, keeping the opinions and dropping the plot. A rule such as "never send 27 without 17" fits as well, as a link too heavy to cut; Jean-Claude Picard solved <a href="https://ideas.repec.org/a/inm/ormnsc/v22y1976i11p1268-1272.html">that form</a> in 1976.</p></li>
+    <li><h3>How should two agents share the work?</h3><p>Each task costs something on either agent, and two tasks that depend on each other cost extra when they are split up. Harold Stone showed in 1977 that <a href="https://doi.org/10.1109/TSE.1977.233840">sharing a program between two processors</a> in this way is a minimum cut. Replace processors with agents and the arithmetic is the same.</p></li>
+    <li><h3>What has to give when two branches merge?</h3><p>Two branches made different decisions, and some of them clash. Dropping the cheapest set of decisions that leaves no clash is also a minimum cut. The next section lets you try it, and then adds one more branch.</p></li>
+  </ul>
+</div></section>
+
+<section class="band" id="merge"><div class="in">
+  <h2>Two's company, three's a crowd</h2>
+  <p class="stand">Merging two branches has a fast, exact answer. Add a third, and no fast method is known that always finds the best one.</p>
+  <div class="two gap2">
+    <p>Suppose the trail app was explored in separate branches, and you now want one plan. Each decision below carries a cost, the work that is lost if you drop it. A red line joins two decisions that cannot both stand. Inside a branch nothing clashes, because each branch was a consistent conversation. The figure opens with the obvious plan: for every clash, drop the cheaper side. It works, and it is not the best.</p>
+    <p>Click decisions to drop them or bring them back, and try to clear every line for less. Dropping one costly decision can settle several clashes at once, which is exactly what the clash-by-clash plan cannot see. Then switch to three branches, and notice how the same trick gets harder to judge by eye.</p>
+  </div>
+  <div class="tabs" id="brs" role="group" aria-label="Number of branches"><button data-b="2">Two branches</button><button data-b="3">Three branches</button></div>
+  <figure>
+    <div class="scroll"><svg id="clash" role="group" aria-label="Decisions in each branch, joined by lines where they clash. Each decision can be dropped or kept."></svg></div>
+    <figcaption class="small gap2"><b>Decisions that cannot both stand.</b> The number on each card is the cost of dropping it. Solid red lines are clashes still open; thin dashed lines are settled. The branches are invented.</figcaption>
+  </figure>
+  <div class="out">
+    <div aria-live="polite"><div class="big" id="mval"></div><p id="msub"></p></div>
+    <div><div class="tabs" style="margin-top:0"><button id="mbest">Show the cheapest plan</button><button id="mgreedy">Drop the cheaper side</button><button id="mclear">Keep everything</button></div><p id="msay" aria-live="polite"></p></div>
+  </div>
+  <div class="two gap">
+    <div><h3>Why two branches are easy</h3><p class="gap2">With two branches, every clash runs from one side to the other, so the graph is bipartite. Draw a pipe into each decision of the first branch and out of each decision of the second, as wide as its cost, and make the clashes unlimited. A cut must then drop one side of every clash, and the cheapest cut is the cheapest merge. With equal costs this is Dénes Kőnig's theorem of 1931.</p></div>
+    <div><h3>Why the third one breaks it</h3><p class="gap2">A cut divides things into two sides, and here there are three. Clashes can now run in a loop, as between "No accounts", "Comments" and "Ranger checks first", and no choice of sides puts a loop of three cleanly across one cut. That shows only that this method fails. To show that every fast method would be a surprise takes a different kind of argument, and it comes next.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="np" style="padding-top:0"><div class="in">
+  <h2>Wolves in sheep's clothing</h2>
+  <p class="stand">How do you show that a chat feature is hard to build perfectly? Take a problem already known to be hard, and dress it up as a chat.</p>
+  <div class="two gap2">
+    <div class="body"><p>NP is the class of problems whose answers are easy to check, even if they are not easy to find. Given a merge plan, anyone can confirm that no clash is left and add up the cost. Finding the cheapest plan is another matter. A problem is called NP-hard when every problem in NP can be rewritten as a case of it, so a fast method for one would be a fast method for all. Nobody has found such a method, and nobody has proved that none exists. Most researchers expect that there is none.</p></div>
+    <div class="body"><p>The rewriting is called a reduction, and its direction matters. To show that merging is hard, you turn a known hard problem into a merge, so that anyone who could merge quickly could solve the hard problem too. Going the other way proves nothing: even easy problems can be written as hard ones. Richard Karp made the method famous in 1972 with a list of <a href="https://link.springer.com/chapter/10.1007/978-1-4684-2001-2_9">21 problems</a>, and several of them are hiding in a chat window.</p></div>
+  </div>
+
+  <h3 class="gap">Disguise one: vertex cover as a three-branch merge</h3>
+  <div class="two gap2">
+    <p>Vertex cover is on Karp's list. Given any graph, choose as few points as possible so that every line has at least one chosen end. Merging three branches looks narrower, since clashes inside a branch are not allowed. A trick of Svatopluk Poljak's from 1974 closes the gap: replace every line with a path of three, by placing two new points on it.</p>
+    <p>Put the original points in branch one, and the two new points of each line in branches two and three. Now nothing clashes inside a branch, whatever graph you began with. Each line adds exactly one to the smallest number of decisions to drop, so a fast three-branch merge would solve vertex cover on every graph.</p>
+  </div>
+  <figure class="gap2">
+    <div class="scroll"><svg id="red" viewBox="0 0 1000 290" role="img" aria-label="Left, a triangle graph with points p, q and r. Right, the same graph as a three-branch merge: p, q and r sit in branch one, and each line of the triangle has become a path with one new point in branch two and one in branch three."></svg></div>
+    <figcaption class="small gap2"><b>A triangle, in disguise.</b> The triangle needs 2 points to cover its 3 lines. The merge needs 2 + 3 = 5 decisions dropped. Filled points show one smallest choice on each side.</figcaption>
+  </figure>
+
+  <div class="two gap">
+    <div><h3>Disguise two: clique as a token budget</h3>
+    <div class="body gap2"><p>The last part had a fast answer to "which messages should be sent, if some need others to make sense?" Add a limit on length, and the answer is gone.</p>
+    <p>Take any graph and ask whether it holds a clique of size k: k points, all joined to one another. Write one message for each point, worth nothing, and one for each line, worth 1, which makes no sense without the messages for its two ends. Allow k + k(k−1)/2 messages in all. The only way to collect a worth of k(k−1)/2 is to send k points with every possible line between them, and that is a clique. So the same selection is easy without a budget and NP-hard with one.</p></div></div>
+    <div><h3>Disguise three: set cover as a short reading list</h3>
+    <div class="body gap2"><p>Suppose a question depends on several facts, each message contains a few of them, and you want the fewest messages that together contain them all. No disguise is needed here, because this is set cover word for word: the facts are the elements, and the messages are the sets.</p>
+    <p>A simple rule still does well. Keep taking the message that adds the most facts not yet covered, and the list is never longer than the best one by more than a factor of about ln n, for n facts. Recent work on <a href="https://arxiv.org/abs/2512.25052">choosing passages under a token budget</a> proceeds in the same spirit: it calls exact selection NP-hard and picks greedily, scoring each passage on what it adds.</p></div></div>
+  </div>
+
+  <h3 class="gap">A field guide</h3>
+  <p class="gap2">The pattern repeats across the features a chat app might offer. Small changes to the question move it from one side of the line to the other.</p>
+  <table class="stack gap2"><thead><tr><th style="width:27%">What you ask of the chat</th><th style="width:22%">The problem underneath</th><th style="width:15%">Verdict</th><th>What to do about it</th></tr></thead><tbody id="guide"></tbody></table>
+
+  <div class="two gap">
+    <div><h3>What hardness does not say</h3><div class="body gap2"><p>NP-hard describes the worst case, as the input grows without limit. It does not say that your chat is a worst case. The three-branch figure has 11 decisions and 2,048 possible plans, and the page tries them all before you can blink. At 60 decisions the same search would face more than 10¹⁸.</p><p>Size in the wrong place is what hurts. If only k decisions need dropping, a search that branches on one clash at a time looks at no more than 2ᵏ cases, however long the chat is.</p></div></div>
+    <div><h3>What saves a real conversation</h3><div class="body gap2"><p>Most chats are nearly lines or trees, and many hard problems turn easy there. Topic splitting is NP-complete on general graphs and exact on a line. The shortest trail joining a set of messages is NP-hard in a general graph, and in a tree there is only one.</p><p>And the weights are guesses. A plan that is exactly optimal for guessed numbers is not worth much more than one that is nearly so. The sensible use of these results is to know which features can promise the best answer, and which should offer a good one and let you change it.</p></div></div>
+  </div>
+</div></section>
+
+<section class="band field" id="kurowire"><div class="in">
+  <h2>Many hands, no assembly line</h2>
+  <p class="stand">Kurowire puts many chats on one map and wires them together. It is not a software factory, and each chat on it is still a line.</p>
+  <div class="two gap2">
+    <p><a href="https://www.kurowire.com/">Kurowire</a> is a free, open-source plugin for Pi Roam, a platform for running AI agents on your own machine. It replaces the sidebar of old chats with an endless canvas. Each card is one agent with one conversation, and you draw lines between the agents that may talk to each other.</p>
+    <p>It starts from the same complaint as this essay, that a single thread is the wrong shape, but it fixes the space between chats rather than the space inside one. Its docs, as far as this essay could find, say nothing about jumping, forking or rewinding within a card. Pi's command line tool does store each session as a <a href="https://docs.earendil.com/pi/latest/sessions">tree</a> you can move around in; whether Pi Roam shows that tree could not be confirmed.</p>
+  </div>
+  <figure class="gap">
+    <div class="scroll"><svg id="grid" viewBox="0 0 1000 400" role="img" aria-label="Diagram of a Kurowire grid. An operator card sends tasks to a builder and a reviewer and gets answers back. A shared note is linked to them. A sector holds two agents on their own git branch. One card is enlarged to show that it still holds a single straight chat.">
+      <defs><pattern id="d" width="25" height="25" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#fff" opacity=".35"/></pattern>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs>
+      <rect width="1000" height="400" fill="url(#d)"/>
+      <g stroke="#fff" stroke-width="3" fill="none">
+        <path d="M200 176L294 102" marker-end="url(#a)"/><path d="M200 216L294 290" marker-end="url(#a)"/>
+        <path d="M360 132V260" marker-start="url(#a)" marker-end="url(#a)"/>
+        <path d="M120 236V300" stroke-dasharray="5 6"/>
+        <path d="M200 196H486" marker-end="url(#a)"/>
+      </g>
+      <g><rect x="30" y="156" width="170" height="80" rx="8" fill="#ffcf33"/><text x="46" y="190" font-weight="700">Operator</text><text x="46" y="214">hands out work</text></g>
+      <g><rect x="296" y="62" width="130" height="70" rx="8" fill="#fff"/><text x="312" y="92" font-weight="700">Builder</text><text x="312" y="115">at work</text></g>
+      <g><rect x="296" y="262" width="130" height="70" rx="8" fill="#fff"/><text x="312" y="292" font-weight="700">Reviewer</text><text x="312" y="315">waiting</text></g>
+      <g><rect x="30" y="302" width="170" height="70" rx="0" fill="#fff"/><text x="46" y="332" font-weight="700">Note: roadmap</text><text x="46" y="355">shared memory</text></g>
+      <text class="w" x="30" y="112">Tasks go out,</text><text class="w" x="30" y="134">answers come back</text>
+      <rect x="490" y="72" width="190" height="250" rx="10" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="9 7"/>
+      <text class="w" x="490" y="58">Sector: its own git branch</text>
+      <g><rect x="512" y="98" width="146" height="70" rx="8" fill="#fff"/><text x="528" y="128" font-weight="700">Search</text><text x="528" y="151">at work</text></g>
+      <g><rect x="512" y="226" width="146" height="70" rx="8" fill="#fff"/><text x="528" y="256" font-weight="700">Tests</text><text x="528" y="279">needs you</text></g>
+      <path d="M658 98L760 40M658 168L760 372" stroke="#fff" stroke-width="1.5"/>
+      <rect x="760" y="40" width="214" height="332" rx="12" fill="#fff"/><text x="780" y="70" font-weight="700">Inside one card</text>
+      <path d="M796 100V322" stroke="#141414" stroke-width="5"/>
+      <g fill="#fff" stroke="#141414" stroke-width="4"><circle cx="796" cy="100" r="8"/><circle cx="796" cy="144" r="8"/><circle cx="796" cy="188" r="8"/><circle cx="796" cy="232" r="8"/><circle cx="796" cy="276" r="8"/><circle cx="796" cy="322" r="8"/></g>
+      <g fill="#d9d9d6"><rect x="820" y="93" width="120" height="14" rx="7"/><rect x="820" y="137" width="84" height="14" rx="7"/><rect x="820" y="181" width="132" height="14" rx="7"/><rect x="820" y="225" width="66" height="14" rx="7"/><rect x="820" y="269" width="110" height="14" rx="7"/><rect x="820" y="315" width="90" height="14" rx="7"/></g>
+      <text x="780" y="356">still one straight chat</text>
+    </svg></div>
+    <figcaption class="small gap2"><b>A Kurowire grid, drawn for this essay.</b> The agents are invented. Lines carry tasks and final answers. No agent gets another's whole chat.</figcaption>
+  </figure>
+  <div class="two gap">
+    <div><h3>The part worth copying</h3><p class="gap2">Agents are told a shared note's name, not its text, and open what they need. That is the "labels, then fetch" method from part two, applied to project memory. Kurowire also hides each agent's working from the others by default.</p></div>
+    <div><h3>What to watch</h3><p class="gap2">There is no default limit on agents or on messages between them, and you pay for the model use. Agents are told not to push code, but the README says that nothing enforces this. Pi Roam itself is in public alpha.</p></div>
+  </div>
+  <h3 class="gap">Measured against a software factory</h3>
+  <p class="gap2"><a href="https://addyosmani.com/blog/software-factories/">Addy Osmani</a> describes a factory as many agent loops running at once, fed by a queue of work and emptied through a review gate. Kurowire supplies the workers and the wiring. A small factory could be built on it, and you would be the one building it.</p>
+  <table class="stack gap2"><thead><tr><th>A factory has</th><th>Kurowire has</th></tr></thead><tbody>
+    <tr><td><b>One queue of incoming work</b></td><td>No. You or an operator agent hand out tasks, which wait until that agent is free.</td></tr>
+    <tr><td><b>Many agents at once</b></td><td>Yes. Operators can also start more agents.</td></tr>
+    <tr><td><b>Separate workspaces</b></td><td>Yes. A sector can have its own git worktree and branch.</td></tr>
+    <tr><td><b>A check by someone else</b></td><td>If you arrange it. The "Build and review" and "Bug hunt" starters pair agents this way.</td></tr>
+    <tr><td><b>A gate before merging</b></td><td>You. Merging by agents is off until you allow it.</td></tr>
+    <tr><td><b>Signals from production</b></td><td>Not described. An agent can run on a schedule, which is as close as it gets.</td></tr>
+  </tbody></table>
+  <div class="facts"><div><b>Free, MIT</b>by Aleksandr Pasevin</div><div><b>Version 0.16.1</b>needs Pi Roam 1.10 or newer</div><div><b>86 stars</b>on GitHub, 29 December 2026</div><div><b>macOS or Linux</b>needed for sectors, with git</div></div>
+</div></section>
+
+<section class="band" id="others"><div class="in">
+  <h2>Missing the trees for the forest</h2>
+  <p class="stand">Products differ mainly in what they ask you to handle. Going down the list, you handle bigger things and read less of what the AI did.</p>
+  <table class="stack gap"><thead><tr><th style="width:15%">You handle</th><th style="width:20%">Approach</th><th style="width:36%">Examples</th><th>What it leaves unsolved</th></tr></thead><tbody id="land"></tbody></table>
+</div></section>
+
+<section class="band" id="build" style="background:var(--soft)"><div class="in">
+  <h2>First things first</h2>
+  <p class="stand">Addresses, then lanes, and the canvas last. People want to get back to things; few want to look after a diagram.</p>
+  <div class="two gap2">
+    <p>The best evidence found for this essay is <a href="https://arxiv.org/html/2605.15848">CanvasConvo</a>, a chat with branches and a canvas that 24 people used for five days. 96% found it easy to revisit earlier parts. They still did more in the chat, 47% of actions against 28% on the canvas, and no branch went more than two levels deep.</p>
+    <p>One participant named the main risk: "I didn't know what the branch knows and what it doesn't know." A branch therefore has to say what it inherited. The shallow trees are good news for part four as well, because shallow and nearly straight is where the hard problems stay small.</p>
+  </div>
+  <ol class="do gap">
+    <li><span class="num">1</span><h3>Give every message an address</h3><p>Fixes "it's in here somewhere". You can link to a message, and so can the model. Everything below depends on it.</p></li>
+    <li><span class="num">2</span><h3>Add topic and decision lanes</h3><p>Fixes endless scrolling. The AI proposes the stops, you correct them, and your pins always win. Replaced decisions stay visible, crossed out.</p></li>
+    <li><span class="num">3</span><h3>Show what the model will read next</h3><p>Fixes "why did it forget?" List the messages sent whole, summarized and left out, and let people change the list.</p></li>
+    <li><span class="num">4</span><h3>Make branches say what they inherit</h3><p>Fixes dead ends that keep steering the answer. State it at the top: "Knows messages 1 to 18."</p></li>
+    <li><span class="num">5</span><h3>Bring branches back, two at a time</h3><p>Fixes good ideas stranded in another tab. A branch returns as one message that links to its source. With two branches the app can offer the cheapest set of decisions to drop; with more it should offer a good one and say so.</p></li>
+    <li><span class="num">6</span><h3>Point out the narrow places</h3><p>Fixes weeks spent on a weak assumption. When a new avenue hangs on one or two links, name them and ask whether they still hold.</p></li>
+    <li><span class="num">7</span><h3>Then offer a canvas</h3><p>Useful once several agents or projects run at once. For one conversation it is mostly extra work.</p></li>
+  </ol>
+  <p class="gap">A chat remembers everything and finds almost nothing. Links are how it finds things, and weights are how it knows which of them matter.</p>
+</div></section>
+
+<section class="band" id="sources"><div class="in">
+  <h3>Method</h3>
+  <p class="gap2">The sample chat, the branches and all weights are invented. Lane routes use breadth-first search. The flow figure runs the Edmonds–Karp algorithm in your browser and reads the minimum cut from what is still reachable when no more can be pushed. The two-branch merge is solved with the same code; the three-branch merge tries every combination. Both merges and the triangle example were also checked by exhaustive search. The reductions are given as sketches, not full proofs.</p>
+  <p class="gap2">Product pages were read on 29 December 2026, and claims about products come from each maker's own pages. None of the products was installed or tested. The list of canvas apps comes from a comparison written by Armadai, which sells one of them. For parts three and four, several of the older papers were read through their abstracts and through later papers that restate their results.</p>
+  <h3 class="gap">References</h3>
+  <ul class="src gap2" id="srcs"></ul>
+</div></section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const M=[
+[1,"I want an app for logging trail conditions while I hike.","The idea"],
+[0,"Useful. Who else sees the reports, and how soon?"],
+[1,"Other hikers, same day if possible. Most trails I walk have no signal."],
+[0,"Then it has to work offline first and share later. I'll treat that as fixed.",0,"Works offline"],
+[1,"Where should reports be stored on the phone?","Storage"],
+[0,"Two real options: plain JSON files, or SQLite."],
+[1,"JSON sounds simpler."],
+[0,"It is, until you filter by trail and date. Then you load every file to answer one question."],
+[1,"How many reports before that hurts?"],
+[0,"A few hundred. SQLite handles that and is available on iOS and Android."],
+[1,"Fine, SQLite it is.",0,"Use SQLite"],
+[0,"Noted. Next is how reports reach other people."],
+[1,"Could it just upload when I get home?","Sync"],
+[0,"Yes. Keep a queue of unsent reports and empty it when there is a connection."],
+[1,"What if two people report the same fallen tree?"],
+[0,"Keep both, and show them as one pin with a count of two."],
+[1,"Good. Upload on wifi only, my data plan is tiny.",0,"Wifi only"],
+[0,"Queue on the phone, send on wifi."],
+[1,"People will want photos.","Photos"],
+[0,"A photo is about 3 MB. Ten per hike makes the queue heavy."],
+[1,"Shrink them?"],
+[0,"To 1600 pixels wide, around 300 KB each. You can still read a trail sign."],
+[1,"Do that. One photo per report.",0,"One photo"],
+[0,"One photo, 1600 pixels, stored beside the report."],
+[1,"Wait. Closures are urgent. A closure can't sit there until I find wifi.","Closures"],
+[0,"Then split them. Closures go over any connection, text only. The rest waits for wifi."],
+[1,"Yes. That replaces the wifi rule.",0,"Closures at once"],
+[0,"Updated. Closures send at once, everything else on wifi."],
+[1,"What do I build first?","Build"],
+[0,"The report form, saved on the phone. No accounts, no map."],
+[1,"And the smallest test?"],
+[0,"Give it to five hikers for one weekend and count the reports."]
+].map((m,i)=>({n:i+1,you:m[0],t:m[1],topic:m[2]||"",dec:m[3]||""}));
+const N=M.length, OLD={17:27}, NEW={27:17};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let S={from:31,cur:11,pins:[],q:"",way:"index",av:8,link:0,caps:[7,2,3,4,5,4,2,4,2,4,2,3,6,5],br:2,off:[2,1,3,0,4]};
+
+/* lanes */
+const L2=()=>M.filter(m=>m.n===1||m.dec||S.pins.includes(m.n)).map(m=>m.n);
+const L1=()=>M.filter(m=>m.topic||m.dec||S.pins.includes(m.n)).map(m=>m.n);
+const L0=M.map(m=>m.n);
+const LANES=[
+ {id:"dec",name:"Decisions",sub:"what was settled, plus your pins",c:"var(--red)",get:L2},
+ {id:"top",name:"Topics",sub:"where the subject changes",c:"var(--blue)",get:L1},
+ {id:"all",name:"Every message",sub:"what a chat gives you today",c:"var(--ink)",get:()=>L0}];
+function route(a,b){
+  const prev={[a]:null},queue=[a],lanes=LANES.map(l=>l.get());
+  while(queue.length){const x=queue.shift();if(x===b)break;
+    lanes.forEach((l,k)=>{const i=l.indexOf(x);if(i<0)return;
+      for(const y of [l[i-1],l[i+1]])if(y&&!(y in prev)){prev[y]=[x,k];queue.push(y)}})}
+  const out=[];let y=b;while(prev[y]){out.unshift([prev[y][0],y,prev[y][1]]);y=prev[y][0]}
+  return out;
+}
+const Y=[52,112,172];
+function drawMap(){
+  const el=$("map"),w=el.clientWidth;if(!w)return;
+  const x=n=>26+(n-1)*(w-66)/(N-1),l2=L2(),l1=L1(),r=route(S.from,S.cur);
+  const hits=S.q?M.filter(m=>m.t.toLowerCase().includes(S.q.toLowerCase())).map(m=>m.n):[];
+  let p="";
+  if(r.length){p=`M${x(S.from)} ${Y[2]}`;for(const [a,b,k] of r)p+=`L${x(a)} ${Y[k]}L${x(b)} ${Y[k]}`;p+=`L${x(S.cur)} ${Y[2]}`}
+  let h=`<path d="${p}" fill="none" stroke="var(--glow)" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>`;
+  for(const n of l1){const up=l2.includes(n)?Y[0]:Y[1];h+=`<path d="M${x(n)} ${up}V${Y[2]}" stroke="var(--rule)" stroke-width="3"/>`}
+  h+=[[l2,0],[l1,1],[L0,2]].map(([l,k])=>`<path d="M${x(l[0])} ${Y[k]}H${x(l[l.length-1])}" stroke="${LANES[k].c}" stroke-width="${k===2?5:9}"/>`).join("");
+  const stop=(n,k,rad)=>`<circle cx="${x(n)}" cy="${Y[k]}" r="${rad}" fill="var(--bg)" stroke="${LANES[k].c}" stroke-width="4"/>`;
+  h+=l2.map(n=>stop(n,0,9)).join("")+l1.map(n=>stop(n,1,8)).join("")+L0.map(n=>hits.includes(n)?`<circle cx="${x(n)}" cy="${Y[2]}" r="8" fill="var(--mark)" stroke="#141414" stroke-width="3"/>`:stop(n,2,5.5)).join("");
+  h+=M.filter(m=>m.dec).map(m=>`<text x="${x(m.n)}" y="28" text-anchor="middle" font-weight="700"${OLD[m.n]?' text-decoration="line-through"':""}>${m.dec}</text>`).join("");
+  h+=S.pins.filter(n=>!M[n-1].dec&&n>1).map(n=>`<text x="${x(n)}" y="80" text-anchor="middle" font-weight="700">Pin</text>`).join("");
+  h+=M.filter(m=>m.topic).map(m=>`<text x="${x(m.n)-(m.n===1?8:0)}" y="138" text-anchor="${m.n===1?"start":"middle"}" ${m.n===1?'dx="14"':""} stroke="var(--bg)" stroke-width="5" paint-order="stroke">${m.topic}</text>`).join("");
+  h+=`<g><circle cx="${x(S.cur)}" cy="${Y[2]}" r="15" fill="var(--mark)" stroke="#141414" stroke-width="3"/><text x="${x(S.cur)}" y="${Y[2]+5}" text-anchor="middle" font-weight="700" style="fill:#141414">${S.cur}</text></g>`;
+  h+=[1,32].filter(n=>Math.abs(n-S.cur)>1).map(n=>`<text x="${x(n)}" y="204" text-anchor="middle">${n}</text>`).join("");
+  if(S.from!==S.cur)h+=`<text x="${x(S.from)-(S.from>28?0:0)}" y="204" text-anchor="${S.from>27?"end":"middle"}" ${S.from>27?'dx="-14"':""}>from ${S.from}</text>`;
+  const cell=(w-66)/(N-1);
+  h+=L0.map(n=>`<rect class="hit" data-n="${n}" x="${x(n)-cell/2}" y="${l2.includes(n)?12:l1.includes(n)?92:150}" width="${cell}" height="${l2.includes(n)?190:l1.includes(n)?110:52}"><title>Message ${n}</title></rect>`).join("");
+  el.innerHTML=h;
+}
+function drawChat(){
+  $("chat").innerHTML=M.map(m=>{
+    const tag=S.pins.includes(m.n)?"Your pin":m.dec?"Decision: "+m.dec:m.topic?"Topic: "+m.topic:"";
+    const link=OLD[m.n]||NEW[m.n];
+    return `<li id="m${m.n}" class="${m.you?"you":""} ${m.n===S.cur?"on":""}"><span class="n">${m.n}</span><div class="b">${tag?`<span class="tag">${tag}</span>`:""}${esc(m.t)}${link?`<br><button class="go" data-n="${link}">${OLD[m.n]?"Replaced by message ":"Replaces message "}${link}</button>`:""}</div></li>`}).join("");
+}
+function drawSide(){
+  $("lanes").innerHTML=LANES.map((l,k)=>{const a=l.get();return `<li><span class="dot" style="--c:${l.c}"></span><span><b>${l.name}</b><span class="small mute">${l.sub}</span></span><button data-k="${k}" data-d="-1" id="p${l.id}" aria-label="Previous stop, ${l.name}"${a.some(n=>n<S.cur)?"":" disabled"}>Back</button><button data-k="${k}" data-d="1" id="n${l.id}" aria-label="Next stop, ${l.name}"${a.some(n=>n>S.cur)?"":" disabled"}>Next</button></li>`}).join("");
+  const steps=Math.abs(S.from-S.cur),hops=route(S.from,S.cur).length;
+  $("read").innerHTML=`<div><strong>${steps}</strong>by scrolling</div><div class="hop"><strong>${hops}</strong>by lanes</div><p class="small mute">Steps from message ${S.from} to message ${S.cur}</p>`;
+  $("pin").textContent=S.pins.includes(S.cur)?`Unpin message ${S.cur}`:`Pin message ${S.cur}`;
+  const c=S.q?M.filter(m=>m.t.toLowerCase().includes(S.q.toLowerCase())).length:0;
+  $("hits").textContent=S.q?(c?`${c} found`:"No match"):"";
+}
+function show(){
+  const box=$("chat");const top=box.scrollTop;drawChat();box.scrollTop=top;drawSide();drawMap();
+  const li=$("m"+S.cur);box.scrollTo({top:li.offsetTop-box.clientHeight/2+li.offsetHeight/2});
+  const v=$("map").parentElement;v.scrollTo({left:26+(S.cur-1)*($("map").clientWidth-66)/(N-1)-v.clientWidth/2});
+}
+function jump(n){if(n===S.cur)return;S.from=S.cur;S.cur=n;show()}
+$("map").addEventListener("click",e=>{const n=+e.target.dataset?.n;if(n)jump(n)});
+$("chat").addEventListener("click",e=>{const n=+e.target.dataset?.n;if(n)jump(n)});
+$("lanes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=LANES[+b.dataset.k].get(),id=b.id;
+  const n=+b.dataset.d>0?a.find(v=>v>S.cur):a.filter(v=>v<S.cur).pop();if(n){jump(n);const f=$(id);(f.disabled?$("pin"):f).focus({preventScroll:true})}});
+$("pin").addEventListener("click",()=>{S.pins=S.pins.includes(S.cur)?S.pins.filter(n=>n!==S.cur):[...S.pins,S.cur];show()});
+function nextHit(){const h=M.filter(m=>S.q&&m.t.toLowerCase().includes(S.q.toLowerCase())).map(m=>m.n);if(h.length)jump(h.find(n=>n>S.cur)||h[0])}
+$("q").addEventListener("input",e=>{S.q=e.target.value.trim();drawSide();drawMap()});
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();nextHit()}});
+$("next").addEventListener("click",nextHit);
+
+/* seven shapes */
+const ln=(d,c="ink",w=4)=>`<path d="${d}" fill="none" stroke="var(--${c})" stroke-width="${w}"/>`;
+const dt=(a,c="ink",r=5)=>a.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="var(--soft)" stroke="var(--${c})" stroke-width="3.5"/>`).join("");
+const row=[...Array(9)].map((_,i)=>[12+i*22,58]);
+const box=(x,y)=>`<rect x="${x}" y="${y}" width="52" height="30" rx="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><path d="M${x+9} ${y+11}h30M${x+9} ${y+19}h20" stroke="var(--mute)" stroke-width="3"/>`;
+const SH=[
+["Line",ln("M12 40H188")+dt(row.map(([x])=>[x,40])),"Each message points to the one before it. Nearly every chat today is stored this way.","You are at message 400 and need message 40.","All of it, until it no longer fits."],
+["Skip lanes",ln("M12 58H188")+ln("M12 34H188","blue")+ln("M12 12H188","red")+[12,100,188].map(x=>ln(`M${x} 12V58`,"rule",2)).join("")+[56,144].map(x=>ln(`M${x} 34V58`,"rule",2)).join("")+dt(row)+dt([[12,34],[56,34],[100,34],[144,34],[188,34]],"blue")+dt([[12,12],[100,12],[188,12]],"red"),"The line stays. A few messages also join faster lanes above it.","The labels are poor, or you want a subject and not a moment.","The lane labels, then the messages near one stop."],
+["Outline",[14,40,66].map(y=>ln(`M20 ${y}H${y===40?140:y===14?176:104}`,"rule",3)).join("")+ln("M20 14V66","blue")+dt([[20,14],[20,40],[20,66]],"blue",7)+dt([[68,14],[104,14],[140,14],[176,14],[68,40],[104,40],[140,40],[68,66],[104,66]]),"Messages are filed under headings, like a document.","You return to a topic later, or one message fits two headings.","One section at a time."],
+["Tree",ln("M12 40H78M78 40L112 14H188M78 40L112 40H156M78 40L112 66H188")+dt([[12,40],[45,40],[112,14],[150,14],[188,14],[112,40],[156,40],[112,66],[150,66],[188,66]])+dt([[78,40]],"red",7),"A message can have several replies. Each path is its own chat.","You want the best of two branches.","Only the path from the start to where you are."],
+["Graph with merges",ln("M12 40H50L86 14H122L156 40H188M50 40L86 66H122L156 40")+dt([[12,40],[86,14],[122,14],[86,66],[122,66],[188,40]])+dt([[50,40],[156,40]],"red",7),"A tree whose branches can join again.","The two sides disagree. Part four shows what settling it costs.","Both paths, or a summary of each."],
+["Map of meaning",ln("M22 22L46 14L40 38zM88 60L112 66L104 44zM156 18L182 26L164 42z","rule",3)+dt([[22,22],[46,14],[40,38]])+dt([[88,60],[112,66],[104,44]],"blue")+dt([[156,18],[182,26],[164,42]])+`<circle cx="102" cy="57" r="22" fill="none" stroke="var(--red)" stroke-width="3" stroke-dasharray="5 4"/>`,"Messages sit near others like them, whatever their order.","Order matters. An old rule and its replacement look almost the same.","The closest matches to your question."],
+["Canvas",ln("M62 22H132M40 38V48M158 38V48M66 62H132","blue",3)+box(12,7)+box(132,7)+box(12,47)+box(132,47),"Whole chats become cards that you place and connect.","You have one question and nothing to arrange.","Its own card, plus whatever you connect."]
+];
+$("rows").innerHTML=SH.map(([n,g,a,b,c])=>`<li><svg viewBox="0 0 200 80" aria-hidden="true">${g}</svg><div><h3>${n}</h3><p>${a}</p></div><p><span class="k">Breaks when</span>${b}</p><p><span class="k">The AI reads</span>${c}</p></li>`).join("");
+
+/* what the AI reads */
+const range=(a,b)=>[...Array(b-a+1)].map((_,i)=>a+i);
+const SUM="Trail report app for hikers. Works offline. Reports in SQLite on the phone. Uploads on wifi. Photos shrunk to 1600 pixels.";
+const Q=["Closures send at once","The wifi rule changed","It must work offline","Storage is SQLite"];
+const WAYS=[
+{id:"all",name:"Send everything",full:range(1,32),say:"Nothing is lost and nothing is sorted. The old rule and the new one arrive side by side.",a:["Yes|Message 27 is there.","Maybe|Both rules are there. The AI has to notice which came last.","Yes|Message 4 is there.","Yes|Message 11 is there."]},
+{id:"tail",name:"Keep the last ten",full:range(23,32),say:"Cheap, and it forgets your ground rules. The oldest messages often hold the firmest decisions.",a:["Yes|Message 27 is there.","Maybe|Message 27 says so, but the rule it replaced is gone.","No|Message 4 was cut.","No|Message 11 was cut."]},
+{id:"compact",name:"Summarize the start",full:range(23,32),sum:range(1,22),extra:SUM,say:"A common fix today, often called compaction. It works as well as the summary does, and you rarely see the summary.",a:["Yes|Message 27 is there.","Maybe|The summary still says wifi. Message 27 says otherwise.","Yes|In the summary, without your reasons.","Yes|In the summary, without your reasons."]},
+{id:"branch",name:"Branch at 18",full:range(1,18),say:"Good for trying another idea from message 18. Wrong for this question, because the branch never saw what came later.",a:["No|That was decided after the fork.","No|The branch still believes the wifi rule.","Yes|Message 4 is on the path.","Yes|Message 11 is on the path."]},
+{id:"index",name:"Labels, then fetch",full:[4,11,26,27,31,32],lab:1,say:"The AI sees every label, then opens the messages it needs. It depends on good labels.",a:["Yes|Fetched message 27.","Yes|The label on 27 says it replaces 17.","Yes|Fetched message 4.","Yes|Fetched message 11."]}];
+const LABELS=M.filter(m=>m.topic||m.dec);
+const total=M.reduce((s,m)=>s+m.t.length,0);
+$("tabs").innerHTML=WAYS.map(w=>`<button id="w-${w.id}" data-w="${w.id}">${w.name}</button>`).join("");
+function drawWay(){
+  const w=WAYS.find(v=>v.id===S.way)||WAYS[4];
+  for(const b of $("tabs").children)b.setAttribute("aria-pressed",b.dataset.w===w.id);
+  const lab=w.lab?LABELS.map(m=>m.n):[];
+  $("cells").innerHTML=M.map(m=>`<span class="${w.full.includes(m.n)?"full":w.sum?.includes(m.n)?"sum":lab.includes(m.n)?"lab":""}">${m.n}</span>`).join("");
+  $("key").innerHTML=["Solid: sent whole",w.sum&&"Striped: only in a summary",w.lab&&"Outlined: label only","Dashed: not sent"].filter((k,i)=>k&&!(i===3&&(w.id==="all"||w.id==="compact"))).map(k=>`<span>${k}</span>`).join("");
+  const c=w.full.reduce((s,n)=>s+M[n-1].t.length,0)+(w.extra||"").length+(w.lab?LABELS.reduce((s,m)=>s+(m.n+" "+(m.dec||m.topic)+(NEW[m.n]?" replaces "+NEW[m.n]:"")).length,0):0);
+  $("pct").textContent=Math.round(100*c/total)+"%";
+  $("say").textContent=w.say;
+  $("facts").innerHTML=w.a.map((v,i)=>{const [k,t]=v.split("|");return `<li><b class="${k==="Yes"?"yes":k==="No"?"no":""}">${k}</b><span><b>${Q[i]}</b><br><span class="mute">${t}</span></span></li>`}).join("");
+}
+$("tabs").addEventListener("click",e=>{const w=e.target.dataset?.w;if(w){S.way=w;drawWay()}});
+
+/* landscape */
+const A=(t,u)=>`<a href="${u}">${t}</a>`;
+$("land").innerHTML=[
+["A message","Jump inside one chat",`ChatGPT's ${A("table of contents","https://help.openai.com/en/articles/6825453-chatgpt-release-notes")}, on the web since June 2026 for chats longer than five responses. Browser add-ons such as ${A("AI Chat TOC","https://addons.mozilla.org/firefox/addon/ai-chat-toc/")}.`,"You find things faster. A list of links alone does not change what the AI reads."],
+["A path","Branch or rewind",`${A("Branch in new chat","https://help.openai.com/en/articles/6825453-chatgpt-release-notes")} in ChatGPT, since September 2025. ${A("Rewind","https://code.claude.com/docs/en/checkpointing")} in Claude Code, which can also summarize up to or from a chosen message. ${A("Session trees","https://docs.earendil.com/pi/latest/sessions")} in Pi.`,"Bringing the result back. Pi offers a summary of the branch you leave, which is a start."],
+["An idea","Chat on a canvas",`${A("Canvas Chat","https://ericmjl.github.io/canvas-chat")}, open source, with branches and merges. ${A("tldraw's branching chat kit","https://tldraw.dev/starter-kits/branching-chat")} for developers. The research systems ${A("Sensecape","https://arxiv.org/abs/2305.11483")} and CanvasConvo.`,"You become the one who keeps the map tidy."],
+["An agent","Agents on a canvas",`Kurowire, ${A("Cate, TermCanvas, OpenCove, Maestri","https://armadai.sh/blog/infinite-canvas-ai-coding-agents/")} and others. Most hold terminals. Kurowire holds conversations.`,"A canvas does not stop two agents editing one file. Separate git worktrees do."],
+["A task","Agents on a board",`${A("Cline Kanban","https://cline.bot/blog/announcing-kanban")}, where each card is a running agent. ${A("Vibe Kanban","https://github.com/BloopAI/vibe-kanban")}, a well-known one, is shutting down.`,"You see status, and lose the reasoning behind it."],
+["A finished change","Software factory",`${A("Factory","https://factory.ai/")}, which sells the parts to build one. ${A("StrongDM's Attractor","https://factory.strongdm.ai/")}, where people neither write nor review the code. ${A("Devin","https://devin.ai/")}, which works until a pull request is ready.`,"Checking the work. Code can pile up that nobody on the team understands."]
+].map(r=>`<tr><td><b>${r[0]}</b></td><td data-l="Approach">${r[1]}</td><td data-l="Examples">${r[2]}</td><td data-l="Leaves unsolved">${r[3]}</td></tr>`).join("");
+
+$("srcs").innerHTML=[
+["L. R. Ford and D. R. Fulkerson, \"Maximal Flow Through a Network,\" Canadian Journal of Mathematics, 1956", "https://doi.org/10.4153/CJM-1956-045-5"],
+["R. M. Karp, \"Reducibility Among Combinatorial Problems,\" 1972", "https://link.springer.com/chapter/10.1007/978-1-4684-2001-2_9"],
+["S. Poljak, 1974, on subdividing edges, as restated in \"Complexity Framework for Forbidden Subgraphs I\"", "https://arxiv.org/abs/2211.12887"],
+["J.-C. Picard, \"Maximal Closure of a Graph and Applications to Combinatorial Problems,\" Management Science, 1976", "https://ideas.repec.org/a/inm/ormnsc/v22y1976i11p1268-1272.html"],
+["H. S. Stone, \"Multiprocessor Scheduling with the Aid of Network Flow Algorithms,\" IEEE TSE, 1977", "https://doi.org/10.1109/TSE.1977.233840"],
+["E. Dahlhaus et al., \"The Complexity of Multiterminal Cuts\"", "https://collaborate.princeton.edu/en/publications/complexity-of-multiterminal-cuts/"],
+["\"Multiway Cuts with a Choice of Representatives,\" 2024, for the 2 − 2/k method", "https://arxiv.org/abs/2407.03877"],
+["D. Kőnig, 1931, theorem on bipartite graphs", "https://en.wikipedia.org/wiki/K%C5%91nig%27s_theorem_(graph_theory)"],
+["GERAD, G-2013-60, on maximal closure with a single constraint", "https://www.gerad.ca/papers/G-2013-60.pdf"],
+["B. Pang and L. Lee, \"A Sentimental Education,\" ACL 2004", "https://aclanthology.org/P04-1035/"],
+["I. Malioutov and R. Barzilay, \"Minimum Cut Model for Spoken Lecture Segmentation,\" ACL 2006", "https://aclanthology.org/P06-1004/"],
+["AdaGReS, on greedy context selection under a token budget, 2025", "https://arxiv.org/abs/2512.25052"],
+["Y. Malkov and D. Yashunin, HNSW, 2016", "https://arxiv.org/abs/1603.09320"],
+["A. Zhang, T. Kraska and O. Khattab, \"Recursive Language Models,\" 2025", "https://arxiv.org/abs/2512.24601"],
+["P. Laban et al., \"LLMs Get Lost in Multi-Turn Conversation,\" 2025", "https://arxiv.org/abs/2505.06120"],
+["Amin et al., CanvasConvo, 2026", "https://arxiv.org/html/2605.15848"],
+["Suh et al., Sensecape, 2023", "https://arxiv.org/abs/2305.11483"],
+["Kurowire, site and docs", "https://www.kurowire.com/docs"],
+["Kurowire, source and README", "https://github.com/pasevin/kurowire"],
+["Pi Roam", "https://pi.dev/roam"],
+["Pi, session docs", "https://docs.earendil.com/pi/latest/sessions"],
+["A. Osmani, \"Software Factories, Light and Dark,\" 2026", "https://addyosmani.com/blog/software-factories/"],
+["StrongDM, Software Factory, 2026", "https://factory.strongdm.ai/"],
+["Armadai, eight canvas apps compared, 2026", "https://armadai.sh/blog/infinite-canvas-ai-coding-agents/"],
+["OpenAI, ChatGPT release notes", "https://help.openai.com/en/articles/6825453-chatgpt-release-notes"],
+["Anthropic, Claude Code checkpointing", "https://code.claude.com/docs/en/checkpointing"],
+["Anthropic, Claude API prompt caching", "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"]
+].map(s=>`<li>${A(s[0],s[1])}</li>`).join("");
+
+/* flow: Edmonds-Karp on [from,to,capacity] lists */
+function maxflow(n,E,s,t){
+  const g=[...Array(n)].map(()=>[]),r=[];
+  E.forEach(([a,b,c])=>{g[a].push(r.length);r.push([b,c]);g[b].push(r.length);r.push([a,0])});
+  let value=0,rounds=0,seen;
+  for(;;){
+    const via=Array(n).fill(-1),q=[s];seen=new Set([s]);
+    while(q.length){const x=q.shift();for(const i of g[x]){const [y,c]=r[i];if(c>0&&!seen.has(y)){seen.add(y);via[y]=i;q.push(y)}}}
+    if(!seen.has(t))break;
+    let m=Infinity;for(let y=t;y!==s;y=r[via[y]^1][0])m=Math.min(m,r[via[y]][1]);
+    for(let y=t;y!==s;y=r[via[y]^1][0]){r[via[y]][1]-=m;r[via[y]^1][1]+=m}
+    value+=m;rounds++;
+  }
+  return {value,rounds,side:seen,used:E.map((e,i)=>r[2*i+1][1]),cut:E.map(([a,b])=>seen.has(a)&&!seen.has(b))};
+}
+const ST=[["The idea",60,215],["Works offline",215,215],["Use SQLite",400,135],["Upload queue",400,275],["Build first",590,50],["One photo",610,285],["Closures at once",610,395],
+["Weekend test",860,50],["Shared trail map",860,165],["Photo journal",860,285],["Closure alerts",860,395]];
+const LK=[[0,1,7],[0,4,2,300,20],[0,6,3,250,430],[1,2,4],[1,3,5],[2,4,4],[2,8,2],[3,5,4],[3,6,2],[3,8,4],[5,8,2],[5,9,3],[6,10,6],[4,7,5]];
+const AV=[[8,"Shared trail map"],[10,"Closure alerts"],[7,"Weekend test"],[9,"Photo journal"]];
+const list=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+$("avs").innerHTML=AV.map(([i,n])=>`<button id="av${i}" data-a="${i}">${n}</button>`).join("");
+function drawNet(){
+  const W=S.caps,E=LK.map((l,i)=>[l[0],l[1],W[i]]),f=maxflow(ST.length,E,0,S.av),nm=i=>ST[i][0],bg="var(--soft)";
+  for(const b of $("avs").children)b.setAttribute("aria-pressed",+b.dataset.a===S.av);
+  let paths="",labels="";
+  LK.forEach(([a,b,,cx,cy],i)=>{
+    const [,x1,y1]=ST[a],[,x2,y2]=ST[b],mx=(x1+x2)/2,d=cx?`M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}`:`M${x1} ${y1}L${x2} ${y2}`;
+    const t=i===9?.42:i===6?.5:.5,lx=cx?.25*x1+.5*cx+.25*x2:x1+(x2-x1)*t,ly=cx?.25*y1+.5*cy+.25*y2:y1+(y2-y1)*t;
+    const sel=i===S.link,cut=f.cut[i]&&W[i]>0;
+    paths+=`<g class="e" data-i="${i}" tabindex="0" role="button" aria-label="${nm(a)} to ${nm(b)}, ${f.used[i]} used of weight ${W[i]}${cut?", in the minimum cut":""}">`+
+      (sel?`<path d="${d}" fill="none" stroke="var(--glow)" stroke-width="${12+W[i]*2.4}"/>`:"")+
+      `<path d="${d}" fill="none" stroke="var(--${cut?"red":"edge"})" stroke-width="${2+W[i]*2.4}"${W[i]?"":' stroke-dasharray="4 6"'}/>`+
+      (f.used[i]&&!cut?`<path d="${d}" fill="none" stroke="var(--blue)" stroke-width="${2+f.used[i]*2.4}"/>`:"")+
+      `<path class="hit" d="${d}" fill="none" stroke="transparent" stroke-width="34"/></g>`;
+    labels+=`<g pointer-events="none"><rect x="${lx-21}" y="${ly-12}" width="42" height="24" rx="5" fill="var(--bg)" stroke="var(--${cut?"red":"ink"})" stroke-width="2"/><text x="${lx}" y="${ly+5.5}" text-anchor="middle" font-weight="700">${f.used[i]}/${W[i]}</text></g>`;
+  });
+  const nodes=ST.map(([n,x,y],i)=>{
+    const end=i>6,on=i===0||i===S.av;
+    return `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="${on?15:10}" fill="${on?"var(--mark)":"var(--bg)"}" stroke="${on?"#141414":"var(--ink)"}" stroke-width="4"${end&&!on?' stroke-dasharray="5 4"':""}/><text x="${x}" y="${y+(i===3||i===1||i===0?34:-22)}" text-anchor="middle" font-weight="${on?700:600}" stroke="${bg}" stroke-width="6" paint-order="stroke">${n}</text></g>`}).join("");
+  $("net").innerHTML=paths+nodes+labels;
+  const cut=LK.map((l,i)=>f.cut[i]&&W[i]>0?`${nm(l[0])} → ${nm(l[1])}`:0).filter(Boolean),into=LK.reduce((s,l,i)=>s+(l[1]===S.av?W[i]:0),0),av=nm(S.av).toLowerCase();
+  $("fval").textContent=f.value;
+  $("fsub").textContent=`maximum flow to the ${av}, and the capacity of its minimum cut`;
+  $("fsay").textContent=f.value?`The narrowest place is ${list(cut)}. ${cut.length===1?"That one link carries":"Those "+cut.length+" links carry"} ${f.value} in all. ${into>f.value?`The links that arrive at the ${av} could take ${into}, so the limit lies further back. `:""}If ${cut.length===1?"that narrow link turns":"those narrow links turn"} out to be wrong, nothing connects the ${av} to the original idea.`:`No support reaches the ${av}. Every route from the idea passes a link of weight 0.`;
+  $("ename").textContent=`${nm(LK[S.link][0])} → ${nm(LK[S.link][1])}`;
+  $("ew").textContent=W[S.link];$("eminus").disabled=W[S.link]<=0;$("eplus").disabled=W[S.link]>=9;
+}
+$("avs").addEventListener("click",e=>{const a=+e.target.dataset?.a;if(a){S.av=a;drawNet()}});
+function pickLink(e){const g=e.target.closest?.(".e");if(!g)return;S.link=+g.dataset.i;drawNet();$("net").querySelector(`[data-i="${S.link}"]`).focus({preventScroll:true})}
+$("net").addEventListener("click",pickLink);
+$("net").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pickLink(e)}});
+const bump=d=>{S.caps=S.caps.map((c,i)=>i===S.link?Math.min(9,Math.max(0,c+d)):c);drawNet()};
+$("eminus").addEventListener("click",()=>bump(-1));$("eplus").addEventListener("click",()=>bump(1));
+$("ereset").addEventListener("click",()=>{S.caps=LK.map(l=>l[2]);drawNet()});
+
+/* merging branches */
+const DC=[["No accounts",3,0],["Wifi only",3,0],["No tracking",3,0],["One photo",2,0],
+["Names on reports",2,1],["Comments",4,1],["Live hiker map",4,1],["Live photo feed",3,1],
+["Ranger checks first",4,2],["Names kept private",3,2],["Trailhead check-in",3,2]];
+const CL=[[0,4],[0,5],[1,6],[2,6],[1,7],[3,7],[0,8],[5,8],[7,8],[4,9],[2,10]];
+const inB=()=>({d:DC.map((_,i)=>i).filter(i=>DC[i][2]<S.br),c:CL.filter(([a,b])=>DC[a][2]<S.br&&DC[b][2]<S.br)});
+const cost=a=>a.reduce((s,i)=>s+DC[i][1],0);
+function greedy(){const o=new Set();for(const [a,b] of inB().c)o.add(DC[a][1]<=DC[b][1]?a:b);return [...o]}
+function brute(){const {d,c}=inB();let best=null,w=Infinity,tried=0;
+  for(let m=0;m<2**d.length;m++){tried++;const o=d.filter((_,i)=>m>>i&1),k=cost(o);if(k<w&&c.every(([a,b])=>o.includes(a)||o.includes(b))){w=k;best=o}}
+  return {best,w,tried}}
+function byFlow(){const s=DC.length,t=s+1,{d,c}=inB(),E=d.map(i=>DC[i][2]?[i,t,DC[i][1]]:[s,i,DC[i][1]]).concat(c.map(([a,b])=>[a,b,1e6])),f=maxflow(t+1,E,s,t);
+  return {best:d.filter(i=>DC[i][2]?f.side.has(i):!f.side.has(i)),w:f.value,rounds:f.rounds}}
+const BN=["Branch A: keep it simple","Branch B: a live community","Branch C: the ranger desk"];
+function drawClash(){
+  const el=$("clash"),{d,c}=inB(),three=S.br===3,off=S.off.filter(i=>d.includes(i));
+  for(const b of $("brs").children)b.setAttribute("aria-pressed",+b.dataset.b===S.br);
+  el.setAttribute("viewBox",`0 0 1000 ${three?480:300}`);
+  const P=i=>i<4?{x:20,y:44+i*62,w:225,ax:245}:i<8?{x:755,y:44+(i-4)*62,w:225,ax:755}:{x:180+(i-8)*220,y:392,w:200};
+  const pt=i=>i<8?[P(i).ax,P(i).y+23]:[P(i).x+100,392];
+  let h=c.map(([a,b])=>{const ok=off.includes(a)||off.includes(b),[x1,y1]=pt(a),[x2,y2]=pt(b);
+    return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="var(--${ok?"edge":"red"})" stroke-width="${ok?2:5}"${ok?' stroke-dasharray="5 6"':""}/>`}).join("");
+  h+=d.map(i=>{const p=P(i),o=off.includes(i);
+    return `<g class="card" data-i="${i}" tabindex="0" role="button" aria-pressed="${o}" aria-label="${DC[i][0]}, cost ${DC[i][1]}, ${o?"dropped":"kept"}"><rect x="${p.x}" y="${p.y}" width="${p.w}" height="46" rx="8" fill="var(--${o?"soft":"bg"})" stroke="var(--${o?"edge":"ink"})" stroke-width="3"/><text x="${p.x+14}" y="${p.y+28}" font-weight="600" ${o?'text-decoration="line-through" style="fill:var(--mute)"':""}>${DC[i][0]}</text><circle cx="${p.x+p.w-24}" cy="${p.y+23}" r="14" fill="${o?"none":"var(--mark)"}" stroke="var(--${o?"edge":"ink"})" stroke-width="2"/><text x="${p.x+p.w-24}" y="${p.y+28.5}" text-anchor="middle" font-weight="700" style="fill:${o?"var(--mute)":"#141414"}">${DC[i][1]}</text></g>`}).join("");
+  h+=`<text x="20" y="26" font-weight="700">${BN[0]}</text><text x="980" y="26" text-anchor="end" font-weight="700">${BN[1]}</text>`+(three?`<text x="500" y="468" text-anchor="middle" font-weight="700">${BN[2]}</text>`:"");
+  el.innerHTML=h;
+  const left=c.filter(([a,b])=>!off.includes(a)&&!off.includes(b)).length,k=cost(off),b=three?brute():byFlow();
+  $("mval").textContent=k;
+  $("msub").textContent=`the cost of this plan, with ${left?left+(left===1?" clash":" clashes")+" still open":"every clash settled"}`;
+  const how=three?`Found by trying all ${b.tried.toLocaleString("en-US")} combinations of ${d.length} decisions.`:`Found by maximum flow in ${b.rounds} rounds of pushing, without trying combinations.`;
+  $("msay").textContent=left?"A plan counts only when no red line is left. Drop one end of each.":k===b.w?`This is the cheapest plan there is. ${how}`:`This plan works, but a cheaper one exists. It can be beaten by ${k-b.w}.`;
+}
+$("brs").addEventListener("click",e=>{const b=+e.target.dataset?.b;if(b){S.br=b;S.off=greedy();drawClash()}});
+function flip(e){const g=e.target.closest?.(".card");if(!g)return;const i=+g.dataset.i;S.off=S.off.includes(i)?S.off.filter(v=>v!==i):[...S.off,i];drawClash();$("clash").querySelector(`[data-i="${i}"]`).focus({preventScroll:true})}
+$("clash").addEventListener("click",flip);
+$("clash").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip(e)}});
+$("mbest").addEventListener("click",()=>{S.off=(S.br===3?brute():byFlow()).best;drawClash()});
+$("mgreedy").addEventListener("click",()=>{S.off=greedy();drawClash()});
+$("mclear").addEventListener("click",()=>{S.off=[];drawClash()});
+
+/* the reduction, drawn */
+{
+const T={p:[70,215],q:[270,215],r:[170,60]},X=x=>Math.round(520+(x-420)*.86),U={p:[X(480),60],q:[X(690),60],r:[X(900),60]};
+const PQ=[["p","q",[540,145],[615,230]],["q","r",[760,145],[835,230]],["p","r",[440,145],[925,230]]].map(([a,b,x,y])=>[a,b,[X(x[0]),x[1]],[X(y[0]),y[1]]]);
+const L=(a,b,c="ink",w=3)=>`<path d="M${a}L${b}" stroke="var(--${c})" stroke-width="${w}"/>`;
+const C=([x,y],on,t="",c="ink")=>`<circle cx="${x}" cy="${y}" r="${t?17:11}" fill="${on?"var(--mark)":"var(--bg)"}" stroke="var(--${c})" stroke-width="4"/>${t?`<text x="${x}" y="${y+5}" text-anchor="middle" font-weight="700"${on?' style="fill:#141414"':""}>${t}</text>`:""}`;
+let h=PQ.map(([a,b])=>L(T[a],T[b],"ink",4)).join("")+["p","q","r"].map(k=>C(T[k],k!=="r",k)).join("")+`<text x="170" y="268" text-anchor="middle" font-weight="700">Any graph</text><path d="M320 145H368M356 133L370 145L356 157" fill="none" stroke="var(--ink)" stroke-width="4"/>`;
+h+=[["Branch one",60,"red"],["Branch two",145,"blue"],["Branch three",230,"ink"]].map(([n,y,c])=>`<path d="M520 ${y}H986" stroke="var(--edge)" stroke-width="2" stroke-dasharray="3 7"/><text x="502" y="${y+5}" text-anchor="end" font-weight="700" style="fill:var(--${c})">${n}</text>`).join("");
+h+=PQ.map(([a,b,x,y])=>L(U[a],x)+L(x,y)+L(y,U[b])).join("")+["p","q","r"].map(k=>C(U[k],k!=="r",k,"red")).join("")+PQ.map(([a,b,x,y])=>C(x,b!=="q"&&0,"","blue")+C(y,1,"","ink")).join("");
+$("red").innerHTML=h;
+}
+
+/* field guide */
+$("guide").innerHTML=[
+["Is this avenue well supported, and by what?","Maximum flow, minimum cut",1,"Compute it exactly."],
+["Merge two branches at the lowest cost","Bipartite vertex cover",1,"Compute it exactly, with one flow."],
+["Merge three or more","Vertex cover",0,"Merge in pairs, or accept a plan within twice the best cost, which simple methods guarantee."],
+["Share the work between two agents","Minimum cut",1,"Compute it exactly."],
+["Share it among three, each with a job of its own",`<a href="https://arxiv.org/abs/2407.03877">Multiway cut</a>`,0,"Cut each agent off from the rest and keep all but the dearest cut. The result is within 2 − 2/k of the best for k agents."],
+["Choose messages that need each other","Maximum closure",1,"Compute it exactly."],
+["The same, within a token budget",`<a href="https://www.gerad.ca/papers/G-2013-60.pdf">Closure with a limit</a>`,0,"Rank by worth per token, then repair what is missing."],
+["The fewest messages that hold every fact","Set cover",0,"Take the message that adds most, and repeat."],
+["The shortest trail joining the messages that matter","Steiner tree",0,"Easy when the chat is a tree. Otherwise, twice the best is simple to guarantee."],
+["Put decisions in order when they depend on each other in a loop","Feedback arc set",0,"Find the loops and ask a person which link to ignore."]
+].map(r=>`<tr><td><b>${r[0]}</b></td><td data-l="Problem underneath">${r[1]}</td><td data-l="Verdict"><span class="${r[2]?"easy":"hard"}">${r[2]?"Fast and exact":"NP-hard"}</span></td><td data-l="What to do about it">${r[3]}</td></tr>`).join("");
+
+$("copy").addEventListener("click",async e=>{try{await navigator.clipboard.writeText($("src").textContent);e.target.textContent="Copied"}catch{e.target.textContent="Select the text to copy"}setTimeout(()=>e.target.textContent="Copy",1800)});
+
+const hot=window.claude?.hot;
+function start(d){if(d&&d.cur)S={...S,...d};$("q").value=S.q;show();drawWay();drawNet();drawClash()}
+hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+const mapRO=new ResizeObserver(drawMap);mapRO.observe($("map"));
+}
+</script>
+</body>
+</html>

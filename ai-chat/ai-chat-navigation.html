@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="theme-color" content="#000000">
 <title>AI Chat Navigation</title>
-<meta name="claude:search" content="An interactive essay, Losing the thread, on how AI chats could be organized: skip lists, trees, graphs and canvases. Jump around a sample chat drawn as a transit map, see what each method sends to the model, see measured weights between messages, try max flow and min cut, merge branches, and follow NP-hardness reductions. Also covers Kurowire, agent canvases and software factories. White page with thick blue, red and black lines.">
+<meta name="claude:search" content="An interactive essay, Losing the thread, on how AI chats could be organized: skip lists, trees, graphs and canvases. Jump around a sample chat drawn as a transit map, see what each method sends to the model, see measured weights between messages, try max flow and min cut, merge branches, follow NP-hardness reductions, and test whether claims contradict each other. Also covers Kurowire, agent canvases and software factories. White page with thick blue, red and black lines.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;900&family=Overpass+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/transition.css">
@@ -155,6 +155,41 @@ button:disabled{opacity:.45;cursor:default}
 #keep .k{background:var(--field);border-color:var(--field);color:#fff}
 @media(max-width:860px){.rows4{grid-template-columns:repeat(2,minmax(0,1fr))}#keep div{grid-template-columns:minmax(0,1fr) auto}#keep ol{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(16,minmax(0,1fr))}}
 @media(max-width:600px){.why{columns:1}.rows4{grid-template-columns:minmax(0,1fr)}#keep ol{grid-template-columns:repeat(8,minmax(0,1fr))}}
+/* part openers */
+.part{background:var(--ink);color:var(--bg);padding-block:30px}
+.part .in{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.5fr);gap:8px 56px;align-items:baseline}
+.part b{font-size:22px;line-height:1.25;font-weight:900}
+/* claims, coins, teams */
+#worlds{min-width:700px}
+#worlds th,#worlds td{padding:7px 4px;text-align:center;vertical-align:middle}
+#worlds th:first-child,#worlds td:first-child{text-align:left;width:290px;padding-left:0}
+#worlds button{width:100%;text-align:left}
+#worlds button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#worlds .f{color:var(--mute)}#worlds .off td:not(:first-child){opacity:.3}
+#worlds .y{color:var(--blue);font-weight:700}#worlds .n{color:var(--red);font-weight:700}
+#worlds .sum td{font-weight:700;border-top:3px solid var(--ink)}
+#coins{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+#coins li{height:44px;border-radius:6px;display:grid;place-items:center;font-weight:700;border:2px solid var(--field)}
+#coins .y{background:var(--field);color:#fff}#coins .n{border:3px dashed var(--red);color:var(--red)}
+.lane{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 28px;font-size:16px}
+.lane small{display:none}
+.lane h4{margin:0;font-size:20px;font-weight:900}
+.lane>div{border:2px solid var(--rule);border-radius:10px;padding:16px 18px}
+.lane>div.on{border-color:var(--ink);box-shadow:inset 0 6px 0 var(--mark);padding-top:20px}
+.lane .a{grid-column:1}.lane .b{grid-column:2}
+.lane p,.lane ul,.lane ol{margin-top:8px}.lane ul li{padding:3px 0}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.split li{padding:5px 0;border-top:1px solid var(--rule);font-size:14px}.split li b{display:block}
+.split .y{color:var(--blue)}.split .n{color:var(--mute)}
+@media(max-width:860px){.part .in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#coins{grid-template-columns:repeat(6,minmax(0,1fr))}.lane{grid-template-columns:minmax(0,1fr)}.lane h4{display:none}.lane small{display:block;color:var(--mute)}.lane .a,.lane .b{grid-column:1;grid-row:auto!important}.lane .a{margin-right:22px}.lane .b{margin-left:22px}}
+.paper li{display:grid;grid-template-columns:minmax(0,.55fr) minmax(0,1fr) minmax(0,1.35fr);gap:8px 36px;padding:20px 0;border-top:1px solid var(--rule)}
+.paper li>p{color:var(--mute)}
+#split{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px}
+#split li{height:42px;border-radius:5px;display:grid;place-items:center;font-weight:700;font-size:15px;background:var(--field);color:#fff}
+#split .g{background:var(--mark);color:#141414;outline:3px solid var(--ink);outline-offset:-3px}
+@media(max-width:860px){.paper li{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#split{grid-template-columns:repeat(8,minmax(0,1fr))}}
 
 /* order */
 .do li{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1.3fr);gap:6px 28px;padding:20px 0;border-top:1px solid var(--rule);align-items:baseline}
@@ -185,7 +220,7 @@ button:disabled{opacity:.45;cursor:default}
 <body>
 
 <header class="band field top"><div class="in">
-  <p class="small"><a class="crumb" href="../index.html#ai-chat-navigation">&larr; All artifacts</a> · An interactive essay in five parts · every figure runs live in your browser</p>
+  <p class="small"><a class="crumb" href="../index.html#ai-chat-navigation">&larr; All artifacts</a> · An interactive essay in six parts · every figure runs live in your browser</p>
   <div class="lead">
     <div><h1>Losing the thread</h1>
       <p class="stand">What happens to a long conversation when every message is tied only to the one before it? You scroll, and the AI forgets. Both troubles have the same cure: better links.</p></div>
@@ -194,7 +229,7 @@ button:disabled{opacity:.45;cursor:default}
       <p>On the map, a 32-message chat runs along the bottom line, and its topics and decisions ride on two faster lines above. Click any stop, and the yellow track shows the shortest route from where you were.</p>
     </div>
   </div>
-  <nav class="scroll" aria-label="Sections"><a href="#try">Lanes</a><a href="#shapes">Shapes</a><a href="#context">Context</a><a href="#able">Links</a><a href="#weights">Weights</a><a href="#flow">Max flow</a><a href="#cuts">Min cuts</a><a href="#merge">Merging</a><a href="#cover">Vertex cover</a><a href="#np">Reductions</a><a href="#kurowire">Kurowire</a><a href="#others">Products</a><a href="#build">What to build</a><a href="#sources">References</a></nav>
+  <nav class="scroll" aria-label="Sections"><a href="#try">Lanes</a><a href="#shapes">Shapes</a><a href="#context">Context</a><a href="#able">Links</a><a href="#weights">Weights</a><a href="#flow">Max flow</a><a href="#cuts">Min cuts</a><a href="#merge">Merging</a><a href="#cover">Vertex cover</a><a href="#np">Reductions</a><a href="#claims">Claims</a><a href="#teams">Agents</a><a href="#kurowire">Kurowire</a><a href="#others">Products</a><a href="#build">What to build</a><a href="#bonus">Bonus</a><a href="#sources">References</a></nav>
 </div></header>
 
 <main>
@@ -220,7 +255,7 @@ button:disabled{opacity:.45;cursor:default}
   <div class="two gap2">
     <div class="body"><p>In a linked list, every item knows only its neighbour. That is a fine way to record a conversation and a poor way to return to one: to get from message 400 back to message 40, you pass everything in between. A skip list repairs this by adding faster lanes above the list. A few items are promoted to the lane above, a few of those to the lane above that, and a search rides the top lane until it is close, then steps down.</p>
     <p>There are two readers to think about. One is you, scrolling. The other is the model, which has no memory of the chat between replies and sees only the text the app decides to send. A lane that helps you jump to a decision also lets the model read that decision without the hundred messages around it. The jump is the small win; the reading is the large one.</p></div>
-    <div class="body"><p>The first part compares seven shapes a conversation can take. The second shows what each choice lets the model see. The third measures a weight for every pair of messages, and uses maximum flow and its mirror image, the minimum cut, to ask how much of the chat stands behind each direction it could take next. The fourth follows several of those directions at once, finds that merging them back together soon stops being easy, and shows why by disguising known hard problems as chats. The last part looks at Kurowire and other products, and at what is worth building first.</p>
+    <div class="body"><p>The first part compares seven shapes a conversation can take. The second shows what each choice lets the model see. The third measures a weight for every pair of messages, and uses maximum flow and its mirror image, the minimum cut, to ask how much of the chat stands behind each direction it could take next. The fourth follows several of those directions at once, finds that merging them back together soon stops being easy, and shows why by disguising known hard problems as chats. The fifth reads each message as a claim, asks whether a conversation adds up, and shows how one group of agents could pass its reasoning to another. The last part looks at Kurowire and other products, and at what is worth building first.</p>
     <p>Each section starts from the idea in plain words, and most then hand you a figure to try it on. You jump between stops, change a weight or drop a decision, and watch the answer move.</p></div>
   </div>
   <div class="two gap">
@@ -231,6 +266,7 @@ button:disabled{opacity:.45;cursor:default}
       <li>A conversation can have weights. Hiding one message at a time from a small model gives a number for each of the 496 pairs, and the strongest link joins "Closures are urgent" to the reply that acts on it.</li>
       <li>Those weights alone mark four of the five places where the chat changes topic. They also show links that work against each other, more than a third of them.</li>
       <li>Merging two branches at the lowest cost is a flow problem, and a computer solves it at once. Merging three is NP-hard, and so is choosing the few messages most closely tied together.</li>
+      <li>Five statements from the sample chat contain two contradictions that no pair of them shows. The hiker fixed one, and the other is still there at the end.</li>
       <li>Kurowire links many chats together and leaves each chat a straight line. It solves a different problem from the one this essay starts with.</li>
     </ol></div>
     <div><h3>Contents</h3>
@@ -239,11 +275,15 @@ button:disabled{opacity:.45;cursor:default}
       <dt>Part two: what the model reads</dt><dd><a href="#context">Out of sight, out of mind</a><a href="#able">Chapter and verse</a></dd>
       <dt>Part three: weighing the links</dt><dd><a href="#scene">Where to next?</a><a href="#weights">Worth their weight</a><a href="#flow">Go with the flow</a><a href="#cuts">Cut to the chase</a></dd>
       <dt>Part four: where it gets hard</dt><dd><a href="#merge">Two's company, three's a crowd</a><a href="#cover">Stripped to the bones</a><a href="#np">Wolves in sheep's clothing</a></dd>
-      <dt>Part five: the products</dt><dd><a href="#kurowire">Many hands, no assembly line</a><a href="#others">Missing the trees for the forest</a></dd>
-      <dt>Closing</dt><dd><a href="#build">First things first</a><a href="#sources">Method and references</a></dd>
+      <dt>Part five: the reasoning inside</dt><dd><a href="#claims">Does it add up?</a><a href="#follows">Prove me wrong</a><a href="#seven">Heads you win</a><a href="#rules">Playing by the rules</a><a href="#teams">Pass it on</a></dd>
+      <dt>Part six: the products</dt><dd><a href="#kurowire">Many hands, no assembly line</a><a href="#others">Missing the trees for the forest</a></dd>
+      <dt>Closing</dt><dd><a href="#build">First things first</a></dd>
+      <dt>Bonus: a paper on passing problems along</dt><dd><a href="#bonus">Reading between the lines</a><a href="#sources">Method and references</a></dd>
     </dl></div>
   </div>
 </div></section>
+
+<div class="band part" id="part-one"><div class="in"><b>Part one: the shape of a conversation</b><p>The map drew a chat as three lines. That is one choice among several, and the choice decides which questions are easy to ask.</p></div></div>
 
 <section class="band" id="shapes" style="background:var(--soft)"><div class="in">
   <h2>All shapes and sizes</h2>
@@ -256,6 +296,8 @@ button:disabled{opacity:.45;cursor:default}
     <p class="gap2">Skip lists search a sorted key. Message number is sorted; "Where did we discuss sync?" is not. Vector search answers that kind of question, and <a href="https://arxiv.org/abs/1603.09320">HNSW</a>, a common index for it, is built on the same layered idea, a likeness its authors point out themselves. So the lanes serve time, meaning serves subject, and a tree serves alternatives.</p></div>
   </div>
 </div></section>
+
+<div class="band part" id="part-two"><div class="in"><b>Part two: what the model reads</b><p>A shape helps you find your way back. It matters even more to the other reader, the model, which sees only what the shape lets the app send.</p></div></div>
 
 <section class="band" id="context"><div class="in">
   <h2>Out of sight, out of mind</h2>
@@ -296,6 +338,8 @@ branch(id, brief)     // new thread: the path to id, plus a brief
 merge(branch, into)   // the result returns as one linked message</code></pre></div>
   <p class="gap2 small mute">A sketch for this essay, not any product's API. The weak point is the labels: a message nobody labels well is a message the model will not find, so plain text search belongs beside them.</p>
 </div></section>
+
+<div class="band part" id="part-three"><div class="in"><b>Part three: weighing the links</b><p>Links let the model find a message. They do not say which messages matter to which. This part puts numbers on them, and uses the numbers to compare directions the chat could take.</p></div></div>
 
 <section class="band" id="scene" style="background:var(--soft)"><div class="in">
   <h2>Where to next?</h2>
@@ -378,6 +422,8 @@ merge(branch, into)   // the result returns as one linked message</code></pre></
     <li><h3>Merging two branches</h3><p>Two branches made different decisions, and some of them clash. The cheapest way to settle every clash is a minimum cut as well. The next part starts there.</p></li>
   </ul>
 </div></section>
+
+<div class="band part" id="part-four"><div class="in"><b>Part four: where it gets hard</b><p>Part three judged one direction at a time. This part follows several at once and brings them back together. One term is needed from here on: a problem is NP-hard when no fast method is known that always finds the best answer, and when a fast method for it would also solve thousands of other famous problems.</p></div></div>
 
 <section class="band" id="merge" style="background:var(--soft)"><div class="in">
   <h2>Two's company, three's a crowd</h2>
@@ -473,6 +519,116 @@ merge(branch, into)   // the result returns as one linked message</code></pre></
   </div>
 </div></section>
 
+<div class="band part" id="part-five"><div class="in"><b>Part five: the reasoning inside</b><p>So far a message was a dot. Its weight and its links counted, and what it said did not. Now read each message as a claim that is true or false, and ask what the whole conversation implies. The same hard problems turn up again, this time in the reasoning itself.</p></div></div>
+
+<section class="band" id="claims"><div class="in">
+  <h2>Does it add up?</h2>
+  <p class="stand">Any two things you said can agree with each other, and the whole conversation can still contradict itself.</p>
+  <div class="two gap2">
+    <div class="body"><p>Take three statements about the trail app. A report waits for wifi. A closure is a report. A closure is sent at once. Pick any two, and you can imagine an app in which both hold. Put all three together and there is no such app: the closure would have to wait and not wait.</p>
+    <p>The merge figure in part four could never show this. It draws a line between two decisions that clash, and here no two do. To catch it, you have to look at the claims as a group.</p></div>
+    <div class="body"><p>The figure does that by brute force. The claims leave three things open: whether a closure counts as a report, whether it waits for wifi, and whether it carries a photo. Three yes-or-no questions give 2 × 2 × 2 = 8 possible apps, one in each column. A cross means that the claim is false in that app. If some column has no crosses, the claims can all be true together.</p>
+    <p>Start with the first three claims. Then add the last two, which are also in the chat, and drop claim 1, as the hiker did in message 27.</p></div>
+  </div>
+  <figure class="gap">
+    <div class="scroll"><table id="worlds" aria-label="Claims against the eight possible apps"></table></div>
+    <figcaption class="small gap2"><b>Five claims and eight possible apps.</b> Press a claim to keep it or set it aside. Claims 4 and 5 read "one photo per report" as "a report carries a photo", and "text only" as "no photo".</figcaption>
+  </figure>
+  <p class="gap2" id="wsay" aria-live="polite" style="max-width:none"></p>
+  <div class="two gap">
+    <div><h3>The contradiction nobody noticed</h3><p class="gap2">The hiker replaced the wifi rule, and that settles the first contradiction. Claims 2, 3, 4 and 5 still cannot all hold. A closure is a report, a report carries a photo, a closure goes at once, and what goes at once is text only. Any three of them are fine. The chat ends without anyone seeing it.</p></div>
+    <div><h3>Why this is the original hard problem</h3><p class="gap2">Three questions make 8 cases, and 40 make about a trillion. Asking whether a set of statements can all be true is called satisfiability, or SAT, and it was the first problem shown to be NP-complete. The disguise is simple: make each variable of a SAT problem an open question, and each of its clauses a message saying "at least one of these three is so". Anyone who could always tell quickly whether a conversation is consistent could solve every SAT problem.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="follows" style="background:var(--soft)"><div class="in">
+  <h2>Prove me wrong</h2>
+  <p class="stand">"Can this all be true?" and "does this follow?" look like the same question. One needs a single example, and the other needs every case.</p>
+  <div class="two gap2">
+    <div class="body"><p>Suppose someone says that your claims can all be true, and shows you the app where they are. You check five claims in one column and you are done. That is what it means for a problem to be in NP: when the answer is yes, there is something short to show for it.</p>
+    <p>Now suppose someone says that a conclusion follows from your claims. To show that they are wrong, one example is enough again, an app in which the claims hold and the conclusion does not. To show that they are right, you must know that there is no such app anywhere. In the figure above, that means looking at all eight columns.</p></div>
+    <div class="body"><p>Problems of this second kind, where a <em>no</em> has something short to show for it, form a class called coNP. "Does it follow?" is the hardest sort of problem in it, which is what coNP-complete means. It is SAT seen from the other side: a conclusion follows exactly when the claims and its opposite cannot all be true.</p>
+    <p>Clever arguments often avoid the full search, as the four-claim contradiction did. Most researchers expect that for some conclusions no short argument exists at all, though nobody has proved it. Keep this difference in mind, because it returns when agents have to trust each other's work.</p></div>
+  </div>
+  <table class="stack gap"><thead><tr><th style="width:30%">What you ask</th><th style="width:26%">What settles a yes</th><th style="width:26%">What settles a no</th><th>Its name</th></tr></thead><tbody>
+    <tr><td><b>Can all of this be true?</b></td><td data-l="What settles a yes">One case where it is</td><td data-l="What settles a no">Every case ruled out</td><td data-l="Its name">SAT, NP-complete</td></tr>
+    <tr><td><b>Does this conclusion follow?</b></td><td data-l="What settles a yes">Every case checked</td><td data-l="What settles a no">One case where it fails</td><td data-l="Its name">Entailment, coNP-complete</td></tr>
+    <tr><td><b>What is the least we must take back?</b></td><td data-l="What settles a yes">A set that works, and proof that no smaller one does</td><td data-l="What settles a no">A smaller set</td><td data-l="Its name">Max-SAT, NP-hard</td></tr>
+  </tbody></table>
+</div></section>
+
+<section class="band" id="seven"><div class="in">
+  <h2>Heads you win</h2>
+  <p class="stand">If not every claim can be true, how many can? Toss a coin for each question, and seven claims out of eight come out true on average.</p>
+  <div class="two gap2">
+    <div class="body"><p>Once a conversation contradicts itself, the useful question is how much of it can be saved. This is the third row of the table, Max-SAT: find answers that make as many claims true as possible.</p>
+    <p>Take claims of the form "at least one of these three is so", each about three different questions. Answer every question by tossing a coin. A claim fails only when all three coins land the wrong way, which happens once in 2 × 2 × 2 = 8 tries. So each claim is true with probability 7/8, without any thought going into it.</p></div>
+    <div class="body"><p>Can a clever method do better? In some cases, certainly. But in 2001 Johan Håstad published a proof that <a href="https://www.csc.kth.se/~johanh/optimalinap.pdf">no fast method can promise more than 7/8</a> for claims of this kind, by any fixed margin, unless P = NP. That remains so even when all the claims could be true at once. In the worst case, the coin is already as good as it gets.</p>
+    <p>The result depends on the three. Shorter claims fail more often under a coin toss, and other methods are needed for them.</p></div>
+  </div>
+  <figure class="gap">
+    <ol id="coins" aria-label="Twenty-four claims, marked true or false"></ol>
+    <figcaption class="small gap2"><b>Twenty-four claims, ten questions, one coin.</b> Blue claims came out true, and red ones failed. The claims are random, each naming three of the ten questions.</figcaption>
+  </figure>
+  <div class="ctl gap2"><button id="toss">Toss again</button><button id="tossk">Toss 1,000 times</button><em id="tsay" aria-live="polite"></em></div>
+</div></section>
+
+<section class="band" id="rules" style="background:var(--soft)"><div class="in">
+  <h2>Playing by the rules</h2>
+  <p class="stand">A claim is a constraint, and a constraint can be written as an inequality. Some kinds of rule are easy to reason with, until you mix them.</p>
+  <div class="two gap2">
+    <div class="body"><p>Write 1 for yes and 0 for no. Let r mean that a closure is a report, w that it waits for wifi, and p that it carries a photo. "If it is a report, it waits" then says that r can never be larger than w. Each claim becomes one line of arithmetic, and the whole conversation becomes an integer linear program, or ILP.</p>
+    <p>Here the contradictions can simply be read off. Claims 2, 1 and 3 give 1 = r ≤ w = 0. Claims 2, 4, 5 and 3 give 1 = r ≤ p ≤ w = 0. Both say that 1 is at most 0.</p></div>
+    <table><thead><tr><th>Claim</th><th>As a rule</th></tr></thead><tbody>
+      <tr><td>1. A report waits for wifi</td><td>r ≤ w</td></tr>
+      <tr><td>2. A closure is a report</td><td>r = 1</td></tr>
+      <tr><td>3. A closure is sent at once</td><td>w = 0</td></tr>
+      <tr><td>4. A report carries a photo</td><td>r ≤ p</td></tr>
+      <tr><td>5. What is sent at once is text only</td><td>p ≤ w</td></tr>
+    </tbody></table>
+  </div>
+  <div class="two gap">
+    <div><h3>What an ILP tells you, and what it does not</h3><div class="body gap2"><p>Every problem in NP can be written as an ILP. So writing a chat problem as one does not show that the problem is hard; easy problems can be written that way too. As in part four, the direction matters. What it does give you is a tool, because solvers for ILP have been refined for decades.</p></div></div>
+    <div><h3>Where whole numbers hurt</h3><div class="body gap2"><p>Allow fractions, and the program becomes easy to solve. The answers may then be fractions too. For the triangle in part four, the cheapest answer is to choose half of each point, 1.5 in all, where the true answer is 2. Half a decision is no decision. Rounding every half up to a whole does give a real plan, and for vertex cover it never costs more than twice the best.</p></div></div>
+  </div>
+  <h3 class="gap">Three easy families, and one hard mixture</h3>
+  <p class="gap2">In 1978 Thomas Schaefer showed <a href="https://arxiv.org/abs/cs/0609072">exactly which kinds of yes-or-no rule are easy</a>. Keep to one family, and there is a fast method. Mix them freely, and the problem is NP-complete, with nothing in between.</p>
+  <table class="stack gap2"><thead><tr><th style="width:24%">Kind of rule</th><th style="width:34%">In a conversation</th><th>How to reason with it</th></tr></thead><tbody>
+    <tr><td><b>If these, then that</b></td><td data-l="In a conversation">"If it is a report and there is wifi, upload it."</td><td data-l="How to reason with it">Start from what is known and follow the arrows until nothing new appears.</td></tr>
+    <tr><td><b>About two things at a time</b></td><td data-l="In a conversation">"No names on reports without accounts."</td><td data-l="How to reason with it">Suppose one answer and follow what it forces. The five claims above are all of this kind, so they are easy.</td></tr>
+    <tr><td><b>Same or different</b></td><td data-l="In a conversation">"These two settings always match."</td><td data-l="How to reason with it">Solve it like school equations. Yes and no form a group of two elements, and adding a difference twice undoes it, as XOR does in <a href="https://amittenak47.github.io/ccartifacts/cryptography/cipher-latent-space.html">Scrambled, not stirred</a>.</td></tr>
+    <tr><td><b>At least one of three</b></td><td data-l="In a conversation">"We need accounts, or a code, or a ranger."</td><td data-l="How to reason with it"><span class="hard">NP-complete.</span> No fast method is known that always works.</td></tr>
+  </tbody></table>
+</div></section>
+
+<section class="band" id="teams"><div class="in">
+  <h2>Pass it on</h2>
+  <p class="stand">Suppose one group of agents is reasoning its way through a hard problem. A reduction is how it can hand that problem to another group that thinks in different terms.</p>
+  <div class="two gap2">
+    <div class="body"><p>Group A is merging branches, and it is stuck on the loop of three from part four: "No accounts", "Comments" and "Ranger checks first" all clash with one another. Group B knows nothing about trails, but it is good at logic. A rewrites its problem as claims, B works on the claims, and the answer travels back.</p></div>
+    <div class="body"><p>Everything in this part has a role here. The problem crosses over as SAT. B divides the cases among its agents. And what B sends back depends on whether the answer is yes or no, which is the difference between NP and coNP. Let A drop two decisions, and then only one, to see both.</p></div>
+  </div>
+  <div class="tabs" id="lim" role="group" aria-label="How many decisions may be dropped"><button data-l="2">May drop two</button><button data-l="1">May drop only one</button></div>
+  <div class="lane" id="lane"></div>
+  <div class="ctl gap2"><button id="sback">Back</button><button id="snext">Next step</button><em id="ssay" aria-live="polite"></em></div>
+  <p class="small gap2"><b>A problem passed between two groups.</b> This is a worked example, not a run of real agents. With three yes-or-no questions there are 8 cases, and B's two agents take 4 each.</p>
+
+  <h3 class="gap">What a good handoff needs</h3>
+  <ul class="kv gap2">
+    <li><h3>It can be done in pieces</h3><p>Each agent in A translated one clash without asking the others. Poljak's trick in part four works the same way, one line at a time. A reduction that needs the whole problem in one place would leave the rest of the group waiting.</p></li>
+    <li><h3>The agents share little</h3><p>If two agents in B share s yes-or-no claims, settling their overlap can take up to 2ˢ cases. So the work should be divided where the fewest claims are shared. That is a cut, as in part three, and a translation that tangles the claims together can make it worse.</p></li>
+    <li><h3>A rough answer survives the trip</h3><p>An exact answer always carries over, but a nearly right one may not. Take 100 points where the smallest vertex cover has 50. Choosing all 100 is only twice the best. The 50 points left over by the best cover have no lines between them, and finding such a set is the same problem turned round. Turn the rough answer round, and it leaves 0 points out of a possible 50.</p></li>
+    <li><h3>The answer can be checked</h3><p>A does not have to trust B. A yes comes with a plan that A can test clash by clash. A no comes with an argument, and that may be as long as the search itself.</p></li>
+  </ul>
+  <div class="two gap">
+    <div><h3>What it does not do</h3><p class="gap2">A handoff does not make a hard problem easy. If both problems are NP-complete, B's worst case is as bad as A's. The gain is practical: B may have better tools, or the problem may divide more cleanly in B's terms.</p></div>
+    <div><h3>Who is trying this</h3><p class="gap2">A paper from April 2026, <a href="https://arxiv.org/abs/2604.11535">Problem Reductions at Scale</a>, uses AI coding agents to build and check a library of reductions, so that a problem can be sent to whichever solver suits it. There the agents write the translations. The bonus section at the end reads it closely. Two groups that pass half-finished reasoning back and forth would be a further step, and a brief search for this essay did not find one.</p></div>
+  </div>
+  <p class="gap2">Logic is not the only way a conversation fails. <a href="https://arxiv.org/abs/2605.23940">A 2026 study</a> of models working through puzzles over many turns found that they more often drifted to a wrong answer that was still consistent than they contradicted themselves. Checking that everything adds up is necessary, and it is not enough.</p>
+</div></section>
+
+<div class="band part" id="part-six"><div class="in"><b>Part six: the products</b><p>The theory says what can be promised and what can only be attempted. The rest of the essay looks at what people have built, and at what to build first.</p></div></div>
+
 <section class="band field" id="kurowire"><div class="in">
   <h2>Many hands, no assembly line</h2>
   <p class="stand">Kurowire puts many chats on one map and wires them together. It is not a software factory, and each chat on it is still a line.</p>
@@ -551,10 +707,47 @@ merge(branch, into)   // the result returns as one linked message</code></pre></
   <p class="gap">A chat remembers everything and finds almost nothing. Links are how it finds things, and weights are how it knows which of them matter.</p>
 </div></section>
 
+<div class="band part" id="part-bonus"><div class="in"><b>Bonus: a paper on passing problems along</b><p>Part five ended with two groups of agents and a problem handed between them. In April 2026 Xi-Wei Pan, Shi-Wen An and Jin-Guo Liu described something close to it, built and working. This section reads their paper beside the essay.</p></div></div>
+
+<section class="band" id="bonus"><div class="in">
+  <h2>Reading between the lines</h2>
+  <p class="stand">The paper builds a large library of reductions with the help of AI agents. Almost every part of it has a counterpart here, and its main experiment is a problem this essay left unsolved.</p>
+  <p class="gap2"><a href="https://arxiv.org/abs/2604.11535">Problem Reductions at Scale</a> reports 190 kinds of problem and 265 translations between them, written in about three months. For each part, the grey text says briefly what it covers. The rest is this essay's own reading, and the authors should not be blamed for that.</p>
+  <ul class="paper gap">
+    <li><h3>1. Introduction</h3><p>Good solvers exist for a few kinds of problem. Everything else has to be translated into one of those, and translations can be chained.</p><div><p>Chained translations make a map, like the one at the top of this essay, and the library looks for a good route across it. It also keeps the two directions of part four apart. Routes that start from SAT show that a problem is hard. Routes that end at an ILP get it solved.</p></div></li>
+    <li><h3>2. Architecture</h3><p>Every translation has a way out, a way back, and a formula for how much larger the problem becomes.</p><div><p>The way out and the way back are steps 2 and 5 in <a href="#teams">Pass it on</a>. The third item was missing there: a handoff has a price. In Poljak's trick, n points and m lines become n + 2m points and 3m lines. The triangle grows from 3 points to 9, and a merge of 60 decisions with 200 clashes would grow to 460.</p></div></li>
+    <li><h3>3.1 The harness</h3><p>Agents start each session with the project's rules, and open more detailed notes only when a task calls for them.</p><div><p>This is "labels, then fetch" from <a href="#context">part two</a> once more. An agent does not need the whole history of a project. It needs to know what exists and where to look.</p></div></li>
+    <li><h3>3.2 What stays with people</h3><p>People choose what to build, judge whether the mathematics is right, supply the examples and approve each merge.</p><div><p>The essay came to the same place from another side. Weights are estimates, and a best plan for estimated numbers is still a guess. So pins win over labels, and when a returning branch conflicts with a decision, the app should ask.</p></div></li>
+    <li><h3>3.3 The pipeline</h3><p>Work moves across a board in six stages. One agent writes, another reviews, and a person merges.</p><div><p>Measured against the table in <a href="#kurowire">part six</a>, this is a small software factory: a queue, separate workers, a check by someone else and a gate. It also shows what is still missing. The agents hand over finished pieces of work. None of them passes on reasoning that is half done, which was the open question in part five.</p></div></li>
+    <li><h3>3.4 Checking</h3><p>The central test is a round trip: translate a small problem, solve it, bring the answer back, and compare it with solving the original directly.</p><div><p>This is how two groups could come to trust each other before the large problems arrive. It also covers the awkward side of <a href="#follows">Prove me wrong</a>. On a small case a "no" can be checked in full, so a translation that loses answers is caught there.</p></div></li>
+    <li><h3>Appendix G. What broke</h3><p>Four translations passed their tests and then failed in use. The solver had returned a correct answer that was not the one the tests expected.</p><div><p>In the agents figure, three of the eight cases work, and B may send any of them. If A can read only the one it had in mind, the handoff fails although nobody reasoned wrongly. A good translation has to bring back every valid answer.</p></div></li>
+    <li><h3>4. Evidence</h3><p>An agent had to split 150 people into two teams, where some pairs work better apart and others together. With the library it matched the best known split in all ten trials, against seven without, in about a third of the solving time and for about twice the tokens.</p><div><p>This is <a href="#np">disguise three</a>, the cut that turns hard once links can be negative. The figure below does it for the sample chat.</p></div></li>
+    <li><h3>5. Discussion</h3><p>The authors suggest going beyond NP, to classes such as #P and PSPACE.</p><div><p>Both have a meaning here. #P is about counting. <a href="#claims">Does it add up?</a> counts how many of 8 apps survive, and in general counting them is at least as hard as finding one. PSPACE is the class of games, where each side answers the other's move. Two groups that argue back and forth, and do not simply pass a problem along, would belong there.</p></div></li>
+  </ul>
+
+  <h3 class="gap">Their experiment, on this chat</h3>
+  <p class="gap2">Put the 32 messages into two groups, so that the links you break are worth as little as possible. Breaking a blue link costs its weight, and breaking a red one earns it back. Leaving the chat whole costs nothing, so a split is worth making only if its total falls below zero.</p>
+  <figure class="gap2">
+    <ol id="split" aria-label="The 32 messages in two groups"></ol>
+    <figcaption class="small gap2"><b>The sample chat in two groups, blue and yellow.</b> The best split was found by trying all 2,147,483,647 of them in advance. The other two buttons run in your browser.</figcaption>
+  </figure>
+  <div class="ctl gap2"><button id="spbest">Best split</button><button id="sptoss">Toss coins</button><button id="spimp">Improve it, one message at a time</button></div>
+  <div class="out">
+    <div aria-live="polite"><div class="big" id="spval"></div><p>bits, the price of this split</p></div>
+    <p id="spsay" aria-live="polite"></p>
+  </div>
+  <div class="two gap">
+    <div><h3>One message stands apart</h3><div class="body gap2"><p>The best split does not divide the chat by topic. It sets a single message aside: number 27, "Yes. That replaces the wifi rule." Its links to the rest of the chat are mostly red. It is also the one message in which the hiker takes back a decision.</p>
+    <p>It is tempting to say that the weights noticed a change of mind. One short chat and one small model cannot show that. When the messages are removed entirely instead of blanked, 27 again stands out most, but the best split puts 29, 31 and 32 beside it. It would be worth testing on real conversations.</p></div></div>
+    <div><h3>What the essay should take from the paper</h3><div class="body gap2"><p>Three things belong on the list of what a good handoff needs. The translated problem has to stay small. Any valid answer has to survive the way back. And the pair of translations should be tested by a round trip before anyone relies on it.</p>
+    <p>One thing the paper does not need to solve is the first step for a conversation: turning what people said into claims. Its problems arrive already written as mathematics. Here, reading "one photo per report" as "a report carries a photo" was a choice, and the second contradiction depends on it.</p></div></div>
+  </div>
+</div></section>
+
 <section class="band" id="sources"><div class="in">
   <h3>Method</h3>
-  <p class="gap2">The sample chat, the branches, their costs and the weights between decisions are invented. The weights between messages are measured, with SmolLM2-135M-Instruct in its 4-bit form. Each message in turn was replaced by "...", and the weight is the change in the log probability of every later message, in bits. Removing messages entirely gives similar numbers, with a correlation of 0.92. One small model and one short chat cannot show how conversations behave in general. Lane routes use breadth-first search. The flow figure runs the Edmonds–Karp algorithm in your browser and reads the minimum cut from what is still reachable when no more can be pushed. The two-branch merge is solved with the same code; the three-branch merge tries every combination. Both merges and the triangle example were also checked by exhaustive search, and the exact sets of messages are found by trying every one. The reductions are given as sketches, not full proofs.</p>
-  <p class="gap2">Product pages were read on 29 December 2026, and claims about products come from each maker's own pages. None of the products was installed or tested. The list of canvas apps comes from a comparison written by Armadai, which sells one of them. For parts three and four, several of the older papers were read through their abstracts and through later papers that restate their results.</p>
+  <p class="gap2">The sample chat, the branches, their costs and the weights between decisions are invented. The weights between messages are measured, with SmolLM2-135M-Instruct in its 4-bit form. Each message in turn was replaced by "...", and the weight is the change in the log probability of every later message, in bits. Removing messages entirely gives similar numbers, with a correlation of 0.92. One small model and one short chat cannot show how conversations behave in general. Lane routes use breadth-first search. The flow figure runs the Edmonds–Karp algorithm in your browser and reads the minimum cut from what is still reachable when no more can be pushed. The two-branch merge is solved with the same code; the three-branch merge tries every combination. Both merges and the triangle example were also checked by exhaustive search, and the exact sets of messages are found by trying every one. The claims figure tests all eight cases, and the coin figure uses random claims that stay the same between visits. The reductions are given as sketches, not full proofs.</p>
+  <p class="gap2">Product pages were read on 29 December 2026, and claims about products come from each maker's own pages. None of the products was installed or tested. The list of canvas apps comes from a comparison written by Armadai, which sells one of them. For parts three to five, several of the older papers were read through their abstracts and through later papers that restate their results.</p>
   <h3 class="gap">References</h3>
   <ul class="src gap2" id="srcs"></ul>
 </div></section>
@@ -599,7 +792,7 @@ const M=[
 ].map((m,i)=>({n:i+1,you:m[0],t:m[1],topic:m[2]||"",dec:m[3]||""}));
 const N=M.length, OLD={17:27}, NEW={27:17};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-let S={from:31,cur:11,pins:[],q:"",way:"index",av:8,link:0,caps:[7,2,3,4,5,4,2,4,2,4,2,3,6,5],br:2,off:[2,1,3,0,4],msg:0,keep:6};
+let S={from:31,cur:11,pins:[],q:"",way:"index",av:8,link:0,caps:[7,2,3,4,5,4,2,4,2,4,2,3,6,5],br:2,off:[2,1,3,0,4],msg:0,keep:6,cl:[0,1,2],lim:2,st:0};
 
 /* lanes */
 const L2=()=>M.filter(m=>m.n===1||m.dec||S.pins.includes(m.n)).map(m=>m.n);
@@ -737,6 +930,11 @@ $("srcs").innerHTML=[
 ["B. Cohen-Wang et al., \"ContextCite,\" 2024", "https://arxiv.org/abs/2409.00729"],
 ["S. Jain and B. C. Wallace, \"Attention is not Explanation,\" NAACL 2019", "https://arxiv.org/abs/1902.10186"],
 ["U. Feige, G. Kortsarz and D. Peleg, \"The Dense k-Subgraph Problem,\" 2001", "https://gi.cebitec.uni-bielefeld.de/_media/teaching/2013summer/159feige-peleg-kortsarz-2001-dense-k-subgraph.pdf"],
+["J. Håstad, \"Some Optimal Inapproximability Results,\" Journal of the ACM, 2001", "https://www.csc.kth.se/~johanh/optimalinap.pdf"],
+["T. J. Schaefer, 1978, on which yes-or-no rules are easy, as restated by P. Gopalan et al.", "https://arxiv.org/abs/cs/0609072"],
+["X.-W. Pan, S.-W. An and J.-G. Liu, \"Problem Reductions at Scale,\" 2026", "https://arxiv.org/abs/2604.11535"],
+["\"Foundations of Global Consistency Checking with Noisy LLM Oracles,\" 2026", "https://arxiv.org/abs/2601.13600"],
+["S. Kawada, \"Residual Drift Dominates Contradiction in Multi-Turn Constraint Reasoning,\" 2026", "https://arxiv.org/abs/2605.23940"],
 ["AdaGReS, on greedy context selection under a token budget, 2025", "https://arxiv.org/abs/2512.25052"],
 ["Y. Malkov and D. Yashunin, HNSW, 2016", "https://arxiv.org/abs/1603.09320"],
 ["A. Zhang, T. Kraska and O. Khattab, \"Recursive Language Models,\" 2025", "https://arxiv.org/abs/2512.24601"],
@@ -926,6 +1124,71 @@ $("mbest").addEventListener("click",()=>{S.off=(S.br===3?brute():byFlow()).best;
 $("mgreedy").addEventListener("click",()=>{S.off=greedy();drawClash()});
 $("mclear").addEventListener("click",()=>{S.off=[];drawClash()});
 
+/* claims against possible apps */
+const FQ=["Closure is a report","Waits for wifi","Carries a photo"];
+const CM=[["A report waits for wifi",(r,w,p)=>!r||w],["A closure is a report",(r,w,p)=>r],["A closure is sent at once",(r,w,p)=>!w],["A report carries a photo",(r,w,p)=>!r||p],["Sent at once means text only",(r,w,p)=>w||!p]];
+const WD=[...Array(8)].map((_,i)=>[!(i&4),!(i&2),!(i&1)]);
+const holds=(s,w)=>s.every(i=>CM[i][1](...w)),canAll=s=>WD.some(w=>holds(s,w));
+function drawWorlds(){
+  const on=S.cl,ok=WD.map(w=>holds(on,w)),n=ok.filter(Boolean).length,mk=(y,c="")=>`<td class="${c}">${y?"✓":"✗"}</td>`;
+  $("worlds").innerHTML=`<thead><tr><th>In this app</th>${WD.map((_,i)=>`<th>${"ABCDEFGH"[i]}</th>`).join("")}</tr></thead><tbody>`+
+    FQ.map((q,k)=>`<tr class="f"><td>${q}</td>${WD.map(w=>`<td>${w[k]?"yes":"no"}</td>`).join("")}</tr>`).join("")+
+    CM.map(([t,f],i)=>{const k=on.includes(i);return `<tr class="${k?"":"off"}"><td><button data-c="${i}" aria-pressed="${k}">${i+1}. ${t}</button></td>${WD.map(w=>mk(f(...w),k?(f(...w)?"y":"n"):"")).join("")}</tr>`}).join("")+
+    `<tr class="sum"><td>Every kept claim holds</td>${ok.map(v=>mk(v,v?"y":"n")).join("")}</tr></tbody>`;
+  let t;
+  if(!on.length)t="No claims are kept, so all 8 apps are possible.";
+  else if(n){
+    const f=FQ.map((q,k)=>{const v=WD.filter((_,i)=>ok[i]).map(w=>w[k]);return v.every(Boolean)?`"${q}" must be yes`:v.some(Boolean)?0:`"${q}" must be no`}).filter(Boolean);
+    t=`${on.length===1?"This claim":`These ${on.length} claims`} can ${on.length===1?"":"all "}be true. ${n} of the 8 apps ${n===1?"survives":"survive"}. ${f.length?"What follows: "+list(f)+".":"Nothing is settled yet."}`}
+  else{const bad=[];for(let m=1;m<32;m++){const s=[0,1,2,3,4].filter(i=>m>>i&1);if(s.every(i=>on.includes(i))&&!canAll(s)&&s.every(i=>canAll(s.filter(j=>j!==i))))bad.push(s)}
+    t=`No app survives, so these claims cannot all be true. ${bad.length===1?"The smallest group at fault is":"The smallest groups at fault are"} ${bad.map(s=>"claims "+list(s.map(i=>i+1))).join(", and ")}. Set aside any one of ${bad.length===1?"them and the rest can":"a group and that group can"} hold.`}
+  $("wsay").textContent=t;
+}
+$("worlds").addEventListener("click",e=>{const c=e.target.dataset?.c;if(c===undefined)return;const i=+c;S.cl=S.cl.includes(i)?S.cl.filter(v=>v!==i):[...S.cl,i].sort();drawWorlds();$("worlds").querySelector(`[data-c="${i}"]`).focus({preventScroll:true})});
+
+/* seven out of eight */
+let sd=7;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const TC=[...Array(24)].map(()=>{const q=[];while(q.length<3){const v=Math.floor(rnd()*10);if(!q.includes(v))q.push(v)}return q.map(v=>[v,rnd()<.5])});
+const CO={runs:0,sum:0,best:0,last:[]};
+function toss(n,r=Math.random){for(let i=0;i<n;i++){const c=[...Array(10)].map(()=>r()<.5);CO.last=TC.map(q=>q.some(([v,y])=>c[v]===y));const k=CO.last.filter(Boolean).length;CO.runs++;CO.sum+=k;CO.best=Math.max(CO.best,k)}
+  $("coins").innerHTML=CO.last.map((v,i)=>`<li class="${v?"y":"n"}" aria-label="Claim ${i+1} ${v?"true":"false"}">${i+1}</li>`).join("");
+  $("tsay").textContent=`${CO.last.filter(Boolean).length} of 24 true this time. Average over ${CO.runs.toLocaleString("en-US")} ${CO.runs===1?"toss":"tosses"}: ${(CO.sum/CO.runs).toFixed(1)}, where 7/8 of 24 is 21. Best so far: ${CO.best}.`}
+toss(1,rnd);
+$("toss").addEventListener("click",()=>toss(1));$("tossk").addEventListener("click",()=>toss(1000));
+
+/* two groups of agents */
+const TN=["No accounts","Comments","Ranger checks first"],TV=["x","y","z"],TP=[[0,1],[1,2],[0,2]];
+function drawLane(){
+  const L=S.lim,cs=WD.map(w=>({w,drop:w.filter(Boolean).length,pair:TP.find(([a,b])=>!w[a]&&!w[b])})),good=cs.find(c=>!c.pair&&c.drop<=L);
+  const cell=c=>{const ok=!c.pair&&c.drop<=L;return `<li class="${ok?"y":"n"}"><b>${c.w.map(v=>v?"yes":"no").join(" ")}</b>${ok?"works":c.pair?`breaks ${TV[c.pair[0]]} or ${TV[c.pair[1]]}`:`drops ${c.drop}`}</li>`};
+  const B=[
+   ["a","The problem",`<p>Three decisions, and every two of them clash. Drop at most ${L===1?"one":"two"} and settle all three clashes.</p><ul>${TP.map(([a,b])=>`<li>${TN[a]} / ${TN[b]}</li>`).join("")}</ul>`,`Group A has the problem in its own words.`],
+   ["a","The same problem, as claims",`<p>Let ${TV.map((v,i)=>`${v} mean "${TN[i]}" is dropped`).join(", ")}.</p><ul>${TP.map(([a,b],i)=>`<li>Agent ${i+1} sends: ${TV[a]} or ${TV[b]}</li>`).join("")}<li>And the limit: at most ${L===1?"one":"two"} of them</li></ul>`,"Each agent in A translates one clash by itself. Group B receives only x, y and z."],
+   ["b","The search",`<div class="split"><div><p>Agent 1 takes x = yes</p><ol>${cs.slice(0,4).map(cell).join("")}</ol></div><div><p>Agent 2 takes x = no</p><ol>${cs.slice(4).map(cell).join("")}</ol></div></div>`,`B's agents split the 8 cases on x, so they never have to talk to each other. ${good?"Several cases work.":"None of the cases works."}`],
+   ["b","The answer",good?`<p><b>Yes.</b> ${TV.map((v,i)=>`${v} = ${good.w[i]?"yes":"no"}`).join(", ")}.</p>`:`<p><b>No.</b> Here is why: the list of all 8 cases, each with the rule it breaks.</p>`,good?"B sends back one case. That is all a yes needs.":"B has no case to show, so it has to send its reasons."],
+   ["a","The check",good?`<p>Drop ${list(TN.filter((_,i)=>good.w[i]).map(n=>`"${n}"`))}. Keep ${list(TN.filter((_,i)=>!good.w[i]).map(n=>`"${n}"`))}.</p><ul>${TP.map(([a,b])=>`<li>${TN[a]} / ${TN[b]}: settled</li>`).join("")}</ul><p><b>3 clashes checked.</b></p>`:`<p>There is no plan to test. A must go through all 8 cases and see that each one really fails.</p><p><b>8 cases checked, as many as the search.</b></p>`,good?"A turns the answer back into a plan and tests it. It never had to trust B.":"A shorter argument exists here: one drop settles only two of the three clashes. For large problems there may be none."]];
+  for(const b of $("lim").children)b.setAttribute("aria-pressed",+b.dataset.l===L);
+  $("lane").innerHTML=`<h4>Group A, merging</h4><h4>Group B, logic</h4>`+B.map(([g,h,t],i)=>`<div class="${g}${i===S.st?" on":""}" style="grid-row:${["2","3","2/span 2","4","4"][i]}"><small>Group ${g.toUpperCase()}</small><h3>${i+1}. ${h}</h3>${t}</div>`).join("");
+  $("ssay").textContent=`Step ${S.st+1} of 5. ${B[S.st][3]}`;$("sback").disabled=S.st===0;$("snext").disabled=S.st===4;
+}
+$("lim").addEventListener("click",e=>{const l=+e.target.dataset?.l;if(l){S.lim=l;drawLane()}});
+$("snext").addEventListener("click",()=>{S.st=Math.min(4,S.st+1);drawLane()});$("sback").addEventListener("click",()=>{S.st=Math.max(0,S.st-1);drawLane()});
+
+/* bonus: two groups with signed weights */
+{
+let G=M.map(m=>m.n===27),how="best";
+const C=g=>{let t=0;for(let i=1;i<32;i++)for(let j=i+1;j<33;j++)if(g[i-1]!==g[j-1])t+=wt(i,j);return t};
+const gain=(g,i)=>{let d=0;for(let j=1;j<33;j++)if(j!==i)d+=g[i-1]===g[j-1]?sym(i,j):-sym(i,j);return d};
+const BEST=C(G);
+const draw=()=>{const v=C(G),a=G.filter(Boolean).length;
+  $("split").innerHTML=M.map(m=>`<li class="${G[m.n-1]?"g":""}">${m.n}</li>`).join("");
+  $("spval").textContent=(v<0?"−":"")+bits(v);
+  $("spsay").textContent=how==="best"?"This is the best there is. Setting message 27 aside breaks more red than blue.":how==="toss"?`A coin toss gives groups of ${a} and ${32-a}, and breaks many blue links. Now improve it.`:`No single move makes it cheaper now. ${v===BEST?"This time that is the best split of all.":v===0?"It has put every message back together, which costs nothing, and the best split is still a little better.":`The best split is ${bits(v-BEST)} bits better, but reaching it means moving several messages at once. Toss again and retry: about one start in five gets there.`}`};
+$("spbest").addEventListener("click",()=>{G=M.map(m=>m.n===27);how="best";draw()});
+$("sptoss").addEventListener("click",()=>{G=M.map(()=>Math.random()<.5);how="toss";draw()});
+$("spimp").addEventListener("click",()=>{if(how==="best")G=M.map(()=>Math.random()<.5);for(;;){let k=0,b=0;for(let i=1;i<33;i++){const d=gain(G,i);if(d<b){b=d;k=i}}if(!k)break;G[k-1]=!G[k-1]}how="imp";draw()});
+draw();
+}
 /* the reduction, drawn */
 {
 const T={p:[70,215],q:[270,215],r:[170,60]},X=x=>Math.round(520+(x-420)*.86),U={p:[X(480),60],q:[X(690),60],r:[X(900),60]};
@@ -958,7 +1221,7 @@ $("guide").innerHTML=[
 $("copy").addEventListener("click",async e=>{try{await navigator.clipboard.writeText($("src").textContent);e.target.textContent="Copied"}catch{e.target.textContent="Select the text to copy"}setTimeout(()=>e.target.textContent="Copy",1800)});
 
 const hot=window.claude?.hot;
-function start(d){if(d&&d.cur)S={...S,...d};$("q").value=S.q;show();drawWay();drawNet();drawClash();drawArcs();drawKeep()}
+function start(d){if(d&&d.cur)S={...S,...d};$("q").value=S.q;show();drawWay();drawNet();drawClash();drawArcs();drawKeep();drawWorlds();drawLane()}
 hot?.snapshot?.(()=>S);
 hot?.ready?hot.ready(start):start(hot?.data);
 const mapRO=new ResizeObserver(drawMap);mapRO.observe($("map"));

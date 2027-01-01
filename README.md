@@ -10,7 +10,7 @@ Every page is plain HTML with inline JavaScript. There is no build step and noth
 
 | Folder | Page | What it shows |
 | --- | --- | --- |
-| `ai-chat/` | `ai-chat-navigation.html` | A sample AI chat as a transit map with express lanes, seven ways to arrange a conversation, what each one sends to the model, measured weights between messages, max flow and min cut, merging two and three branches, vertex cover, NP-hardness reductions, and Kurowire compared with a software factory |
+| `ai-chat/` | `ai-chat-navigation.html` | A sample AI chat as a transit map with express lanes, seven ways to arrange a conversation, what each one sends to the model, measured weights between messages, max flow and min cut, merging two and three branches, vertex cover, NP-hardness reductions, claims that contradict each other, problems passed between groups of agents, a reading of "Problem Reductions at Scale", and Kurowire compared with a software factory |
 | `cryptography/` | `cipher-latent-space.html` | The hidden state of AES-128, ChaCha20, Ascon, Keccak and RC4 mapped like a latent space, round by round: operation steppers, an AES trace and decryption of your own string, S-box tables, wide-trail formulas, measured avalanche, a trained distinguisher, what language models can see in ciphertext, and diffusion models compared with LWE |
 | `hyperbolic-routing-lab/` | `index.html` | The full lab: saddle and pseudosphere, Poincaré disk coordinates, Möbius maps and Kleinberg's tiling, a live re-run of Kleinberg's greedy routing experiment, the Poincaré ball, coloring flat and hyperbolic planes, frequency reuse on a hyperbolic tiling, and Shannon capacity versus cluster size |
 | `hyperbolic-geometry/` | `tree-in-poincare-disk.html` | A tree embedded in the Poincaré disk |
